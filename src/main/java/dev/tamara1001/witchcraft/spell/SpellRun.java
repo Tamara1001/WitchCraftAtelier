@@ -3,7 +3,10 @@ package dev.tamara1001.witchcraft.spell;
 import dev.tamara1001.witchcraft.canvas.CanvasEntity;
 import dev.tamara1001.witchcraft.net.ImpactPayload;
 import dev.tamara1001.witchcraft.world.AtelierData;
+import dev.tamara1001.witchcraft.water.Water;
+import dev.tamara1001.witchcraft.water.WaterJet;
 import dev.tamara1001.witchcraft.world.DebrisEntity;
+import dev.tamara1001.witchcraft.world.SpellFires;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -21,11 +24,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LightBlock;
-import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -72,6 +73,7 @@ final class SpellRun {
 			case WALL -> wall();
 			default -> {
 				if (spell.element() == Element.EARTH) spikes();
+				else if (WaterJet.flows(spell)) stream();
 				else flow();
 			}
 		}
@@ -99,6 +101,42 @@ final class SpellRun {
 			BlockHitResult hit = clip(spell.origin(), spell.origin().add(spell.direction().scale(front)));
 			if (hit.getType() != HitResult.Type.MISS) blow(hit.getLocation(), spell.direction(), spell.power() * (spell.form() == Spell.Form.LANCE ? 0.75f : 0.5f));
 		}
+	}
+
+	/** Water under pressure: it follows an arc, drags what it meets and stays where it lands. */
+	private void stream() {
+		if (age > WaterJet.pouring(spell)) return;
+		int strands = WaterJet.strands(spell);
+		for (int i = 0; i < strands; i++) {
+			WaterJet jet = WaterJet.trace(level, spell, i, age);
+			drench(jet);
+			if (jet.hit() == null) continue;
+			BlockPos pos = jet.hit().getBlockPos();
+			Direction face = jet.hit().getDirection();
+			Vec3 last = jet.points().getLast(), way = last.subtract(jet.points().get(jet.points().size() - 2)).normalize();
+			Water.pour(level, pos.relative(face), 0.5f * spell.power() / strands);
+			if ((age + i) % 3 == 0) touch(pos, face, way, 0);
+			if (strands == 1 && spell.power() > 0.8f && age % 24 == 6) blow(last, way, spell.power() * 0.5f);
+			if (age % 9 == 0) sound(last, SoundEvents.GENERIC_SPLASH, 0.35f + 0.1f * spell.power(), 0.8f);
+		}
+	}
+
+	/** Everything along the stream gets wet and is dragged with it. */
+	private void drench(WaterJet jet) {
+		var points = jet.points();
+		if (points.size() < 2) return;
+		AABB box = new AABB(points.getFirst(), points.getLast());
+		for (Vec3 p : points) {
+			box = box.minmax(new AABB(p, p));
+			BlockPos pos = BlockPos.containing(p);
+			if (level.getBlockState(pos).is(BlockTags.FIRE)) quench(pos);
+		}
+		for (Entity e : level.getEntities((Entity) null, box.inflate(1), this::affects))
+			for (int i = 1; i < points.size(); i++) {
+				if (e.getBoundingBox().inflate(WaterJet.width(spell, jet.from() + i) + 0.1).clip(points.get(i - 1), points.get(i)).isEmpty()) continue;
+				act(e, points.get(i).subtract(points.get(i - 1)).normalize(), 1 - 0.5 * i / points.size());
+				break;
+			}
 	}
 
 	private void pushInCone(double front) {
@@ -165,7 +203,10 @@ final class SpellRun {
 		BlockState state = level.getBlockState(at);
 		switch (spell.element()) {
 			case FIRE -> { if (state.is(BlockTags.FIRE)) level.removeBlock(at, false); }
-			case WATER -> { if (state.is(Blocks.WATER) && state.getFluidState().isSource() && open(at.above())) data.raise(level, at, Blocks.AIR.defaultBlockState(), 200); }
+			case WATER -> {
+				Water.take(level, at, 1);
+				if (state.is(Blocks.WATER) && state.getFluidState().isSource() && open(at.above())) data.raise(level, at, Blocks.AIR.defaultBlockState(), 200);
+			}
 			case EARTH, CRYSTAL, WIND -> lift(mouth.add(spell.direction().scale(r * 0.4)), r);
 			default -> {}
 		}
@@ -326,9 +367,7 @@ final class SpellRun {
 				if (state.is(BlockTags.FIRE)) quench(pos);
 				else if (state.is(Blocks.LAVA)) level.setBlock(pos, (state.getFluidState().isSource() ? Blocks.OBSIDIAN : Blocks.COBBLESTONE).defaultBlockState(), Block.UPDATE_ALL);
 				else if (breakable(pos, state, 0.12f)) DebrisEntity.tear(level, pos, dir.scale(0.45).add(scatter(0.1)).add(0, 0.15, 0), false);
-				else if (open(outside) && random.nextFloat() < 0.35f * chance)
-					// The thinnest puddle: it runs down, never spreads, and dries by itself.
-					level.setBlock(outside, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 7), Block.UPDATE_ALL);
+				else Water.pour(level, outside, 0.2f * chance);
 				for (BlockPos p : BlockPos.betweenClosed(outside.offset(-1, -1, -1), outside.offset(1, 1, 1))) if (level.getBlockState(p).is(BlockTags.FIRE)) quench(p.immutable());
 			}
 			case WIND -> {
@@ -374,6 +413,7 @@ final class SpellRun {
 			BlockHitResult hit = clip(at.subtract(spell.direction().scale(0.3)), at.add(dir.scale(r)));
 			if (hit.getType() != HitResult.Type.MISS) touch(hit.getBlockPos(), hit.getDirection(), dir, 1.6f);
 		}
+		if (spell.element() == Element.WATER) for (int i = 0; i < 8; i++) Water.pour(level, BlockPos.containing(at.add(scatter(1))), 0.7f * power);
 		tear(at, spell.direction(), power, (float) r * 0.75f);
 		light(at, 20);
 	}
@@ -447,9 +487,9 @@ final class SpellRun {
 	}
 
 	private void ignite(BlockPos pos) {
-		if (!open(pos)) return;
-		BlockState fire = BaseFireBlock.getState(level, pos);
-		if (fire.canSurvive(level, pos)) level.setBlock(pos, fire, Block.UPDATE_ALL);
+		// Whatever is under water boils instead of burning.
+		if (Water.take(level, pos, 0.25f) > 0.02f) steam(pos);
+		else SpellFires.ignite(level, pos);
 	}
 
 	private void quench(BlockPos pos) {
@@ -458,7 +498,8 @@ final class SpellRun {
 	}
 
 	private void melt(BlockPos pos) {
-		level.setBlock(pos, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 7), Block.UPDATE_ALL);
+		level.removeBlock(pos, false);
+		Water.pour(level, pos, 0.5f);
 		steam(pos);
 	}
 

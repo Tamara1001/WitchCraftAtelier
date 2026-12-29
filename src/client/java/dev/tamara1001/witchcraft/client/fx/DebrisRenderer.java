@@ -10,9 +10,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 /** A tumbling block. */
@@ -41,15 +39,14 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity, DebrisRenderer.
 			state.block.cardinalLighting = level.cardinalLighting();
 			state.block.lightEngine = level.getLightEngine();
 		}
-		Vec3 axis = debris.axis();
-		state.spin.rotationAxis(Mth.lerp(partialTicks, debris.spinOld, debris.spin), (float) axis.x, (float) axis.y, (float) axis.z);
+		debris.turnOld.slerp(debris.turn, partialTicks, state.spin);
 	}
 
 	@Override
 	public void submit(State state, PoseStack poses, SubmitNodeCollector out, CameraRenderState camera) {
 		if (state.block.blockState.getRenderShape() == RenderShape.MODEL) {
 			poses.pushPose();
-			poses.translate(0, 0.35, 0);
+			poses.translate(0, 0.41, 0);
 			poses.mulPose(state.spin);
 			poses.scale(0.82f, 0.82f, 0.82f);
 			poses.translate(-0.5, -0.5, -0.5);

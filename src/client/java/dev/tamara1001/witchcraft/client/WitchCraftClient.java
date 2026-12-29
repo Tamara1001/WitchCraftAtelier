@@ -13,6 +13,7 @@ import dev.tamara1001.witchcraft.client.draw.FloatKey;
 import dev.tamara1001.witchcraft.client.fx.DebrisRenderer;
 import dev.tamara1001.witchcraft.client.fx.SpellEffects;
 import dev.tamara1001.witchcraft.client.fx.SpellParticle;
+import dev.tamara1001.witchcraft.client.fx.WaterSurface;
 import dev.tamara1001.witchcraft.client.grimoire.GrimoireScreen;
 import dev.tamara1001.witchcraft.client.mob.BrushbuddyRenderer;
 import dev.tamara1001.witchcraft.net.ActionPayload;
@@ -21,6 +22,7 @@ import dev.tamara1001.witchcraft.net.ImpactPayload;
 import dev.tamara1001.witchcraft.net.OpenDrawPayload;
 import dev.tamara1001.witchcraft.net.ReadingPayload;
 import dev.tamara1001.witchcraft.net.SpellPayload;
+import dev.tamara1001.witchcraft.net.WaterPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -59,6 +61,7 @@ public final class WitchCraftClient implements ClientModInitializer {
 			if (context.client().gui.screen() instanceof DrawScreen screen) screen.onCast(p.spell().canvas());
 		});
 		ClientPlayNetworking.registerGlobalReceiver(ClearPayload.TYPE, (p, context) -> SpellEffects.clear());
+		ClientPlayNetworking.registerGlobalReceiver(WaterPayload.TYPE, (p, context) -> WaterSurface.receive(p));
 		ClientPlayNetworking.registerGlobalReceiver(ImpactPayload.TYPE, (p, context) -> SpellEffects.impact(p));
 
 		ClientTickEvents.END_CLIENT_TICK.register(game -> {

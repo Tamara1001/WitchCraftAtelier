@@ -6,6 +6,7 @@ import dev.tamara1001.witchcraft.net.ImpactPayload;
 import dev.tamara1001.witchcraft.spell.Element;
 import dev.tamara1001.witchcraft.spell.Spell;
 import dev.tamara1001.witchcraft.spell.Spells;
+import dev.tamara1001.witchcraft.water.WaterJet;
 import dev.tamara1001.witchcraft.world.DebrisEntity;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
@@ -25,7 +26,9 @@ import java.util.Random;
 
 /** What spells look like. It follows the same {@link Spell} as the physics of the server. */
 public final class SpellEffects {
-	private static final int[] SMOKE = {0x6A5A5E, 0x4C4148, 0x352E36};
+	private static final int[] SMOKE = {0x8A6A5A, 0x5A4C50, 0x443C44, 0x3A343C};
+	/** The flame sprites already go from a white core to an orange edge; this only cools them down. */
+	private static final int[] HEAT = {0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFF4E0, 0xFFE0C0, 0xF0A888, 0xB86858};
 	private static final int[] FOAM = {0xFFFFFF, 0xD8F4FF, 0x9FE3FF};
 	private static final int[] DUST = {0xE2CFA6, 0xBFA57C, 0x94795A};
 	private static final int[] SPARKLE = {0xFFFFFF, 0xFFFFFF, 0xC4F5FF};
@@ -49,6 +52,8 @@ public final class SpellEffects {
 			return (type, level, x, y, z, xd, yd, zd, random) -> null;
 		});
 		LevelRenderEvents.COLLECT_SUBMITS.register(GroundWave::submit);
+		LevelRenderEvents.COLLECT_SUBMITS.register(WaterSurface::submit);
+		LevelRenderEvents.COLLECT_SUBMITS.register(WaterShapes::submit);
 		ClientTickEvents.END_CLIENT_TICK.register(game -> {
 			if (game.level != level) {
 				level = game.level;
@@ -57,6 +62,8 @@ public final class SpellEffects {
 			if (level == null || game.isPaused()) return;
 			CameraShake.tick();
 			GroundWave.tick(level);
+			WaterSurface.tick(level);
+			WaterShapes.tick(level);
 			RUNNING.removeIf(r -> !tick(r));
 			for (var entity : level.entitiesForRendering()) if (entity instanceof DebrisEntity debris) trail(debris);
 		});
@@ -65,10 +72,13 @@ public final class SpellEffects {
 	public static void clear() {
 		RUNNING.clear();
 		GroundWave.clear();
+		WaterShapes.clear();
+		WaterSurface.clear();
 	}
 
 	public static void start(Spell spell) {
 		RUNNING.add(new Running(spell));
+		WaterShapes.start(spell);
 		// The seal opens: a ring of sparks and a flash.
 		for (int i = 0; i < 28; i++) {
 			double a = Math.PI * 2 * i / 28;
@@ -96,7 +106,8 @@ public final class SpellEffects {
 			case WALL -> wall(s, age);
 			default -> {
 				if (s.element() == Element.EARTH && s.crush() <= 0.05f) spikes(s, age);
-				else flow(s, age);
+				else if (s.element() == Element.FIRE) blaze(s, age);
+				else if (!WaterJet.flows(s)) flow(s, age);
 			}
 		}
 		if (age % 2 == 0 && s.form() != Spell.Form.VORTEX) glow(s.element(), s.origin().add(s.direction().scale(0.15)), 0.35 + s.radius() * 1.6, 4);
@@ -129,6 +140,46 @@ public final class SpellEffects {
 			} else body(s.element(), from, v, life * (0.7 + RANDOM.nextDouble() * 0.4), 0.8 + 0.25 * s.power());
 		}
 		if (s.power() > 1.4f && age % 3 == 0) shake(s.origin(), 0.12f * s.power());
+	}
+
+	/** A flamethrower: a white core by the seal, tongues that lick around it, and smoke and embers where it ends. */
+	private static void blaze(Spell s, int age) {
+		if (s.form() == Spell.Form.BURST && age > s.duration() / 2) return;
+		double life = Math.min(26, s.reach() / s.speed() * 1.1), size = 0.7 + 0.3 * s.power();
+		Vec3 side = s.side(), lift = s.lift();
+		// It breathes, so it doesn't look like a hose.
+		double breath = 1 + 0.18 * Math.sin(age * 0.9) + 0.12 * Math.sin(age * 0.37);
+		for (int i = amount(16 + 13 * s.power()); i > 0; i--) {
+			double a = RANDOM.nextDouble() * Math.PI * 2, d = Math.sqrt(RANDOM.nextDouble());
+			Vec3 out = side.scale(Math.cos(a) * d).add(lift.scale(Math.sin(a) * d));
+			// The middle runs faster and lasts longer than the edges.
+			double speed = s.speed() * (1.1 - 0.45 * d) * breath;
+			Vec3 v = s.direction().add(out.scale(s.spread() * 0.9)).normalize().scale(speed);
+			tongue(s.origin().add(out.scale(s.radius() * 0.55)).add(v.scale(RANDOM.nextDouble())), v, life * (1.05 - 0.45 * d) * (0.8 + RANDOM.nextDouble() * 0.3), size);
+		}
+		for (int i = 0; i < 3; i++) {
+			double far = RANDOM.nextDouble() * 0.45 * Math.min(s.reach(), age * s.speed());
+			glow(Element.FIRE, s.origin().add(s.direction().scale(far)), 0.5 + 0.25 * s.power() + far * s.spread(), 4);
+		}
+		double front = s.front(age);
+		for (int i = amount(2 + 2 * s.power()); i > 0; i--) {
+			Vec3 at = s.origin().add(s.direction().scale(front * (0.55 + RANDOM.nextDouble() * 0.45))).add(randomDirection().scale(front * s.spread() * 0.7));
+			smoke(at, s.direction().scale(0.06), size);
+			ember(at, s.direction().scale(s.speed() * 0.35).add(randomDirection().scale(0.08)));
+		}
+		if (s.power() > 1.4f && age % 3 == 0) shake(s.origin(), 0.12f * s.power());
+	}
+
+	private static SpellParticle tongue(Vec3 at, Vec3 v, double life, double k) {
+		return SpellParticle.spawn(Shape.FLAME, at, v).ramp(HEAT).life(life).size((0.1 + RANDOM.nextDouble() * 0.14) * k, (0.2 + RANDOM.nextDouble() * 0.36) * k).fall(-0.012).drag(0.92).sway(0.016).streams().lit();
+	}
+
+	private static void smoke(Vec3 at, Vec3 v, double k) {
+		SpellParticle.spawn(Shape.SMOKE, at, v.add(0, 0.04, 0)).ramp(SMOKE).life(28 + RANDOM.nextInt(24)).size(0.28 * k, 0.6 * k).fall(-0.002).drag(0.94).sway(0.006);
+	}
+
+	private static void ember(Vec3 at, Vec3 v) {
+		SpellParticle.spawn(Shape.MOTE, at, v).ramp(0xFFF2B0, 0xFFC04A, 0xFF7A22, 0xC23C18).life(24 + RANDOM.nextInt(30)).size(0.035, 0).fall(0.004).drag(0.96).sway(0.02).solid().lit();
 	}
 
 	private static void sphere(Spell s, int age, Vec3 center, Vec3 moving) {
@@ -254,13 +305,13 @@ public final class SpellEffects {
 	private static SpellParticle body(Element e, Vec3 at, Vec3 v, double life, double k) {
 		return switch (e) {
 			case FIRE -> {
-				if (RANDOM.nextInt(7) == 0) yield SpellParticle.spawn(Shape.SPARK, at, v.scale(1.15).add(0, 0.03, 0)).ramp(e.ramp[0], e.ramp[1], e.ramp[2]).life(life * 1.2).size(0.08 * k, 0).fall(-0.002).drag(0.95).lit();
-				if (RANDOM.nextInt(9) == 0) yield SpellParticle.spawn(Shape.PUFF, at, v.scale(0.85).add(0, 0.05, 0)).ramp(e.ramp[2], SMOKE[0], SMOKE[1], SMOKE[2]).life(life * 1.7).size(0.2 * k, 0.42 * k).fall(-0.005);
-				yield SpellParticle.spawn(Shape.PUFF, at, v).ramp(e.ramp).life(life).size(0.17 * k, 0.32 * k).fall(-0.007).lit();
+				if (RANDOM.nextInt(6) == 0) ember(at, v.scale(1.15).add(0, 0.03, 0));
+				if (RANDOM.nextInt(9) == 0) smoke(at, v.scale(0.6), 0.8 * k);
+				yield tongue(at, v, life, 0.9 * k);
 			}
 			case WATER -> RANDOM.nextInt(4) == 0
-				? SpellParticle.spawn(Shape.PUFF, at, v).ramp(FOAM).life(life * 0.7).size(0.14 * k, 0.22 * k).fall(0.012)
-				: SpellParticle.spawn(Shape.DROP, at, v).ramp(pick(e.ramp, 1, 4)).life(life * 1.4).size(0.12 * k + RANDOM.nextDouble() * 0.09, 0).fall(0.02).drag(0.97).splashes();
+				? SpellParticle.spawn(Shape.MIST, at, v).ramp(FOAM).life(life * 0.7).size(0.14 * k, 0.3 * k).fall(0.008)
+				: SpellParticle.spawn(Shape.DROP, at, v).ramp(pick(e.ramp, 0, 3)).life(life * 1.4).size(0.05 * k + RANDOM.nextDouble() * 0.07, 0).fall(0.02).drag(0.97).streams().splashes();
 			case WIND -> RANDOM.nextInt(3) > 0
 				? SpellParticle.spawn(Shape.CRESCENT, at, v).ramp(e.ramp[0], e.ramp[1], e.ramp[2], e.ramp[3]).life(life).size(0.2 * k, 0.3 * k).drag(0.96).spin(0.35).lit()
 				: SpellParticle.spawn(Shape.MOTE, at, v.scale(1.1)).ramp(e.ramp[0], e.ramp[1], e.ramp[2]).life(life).size(0.035, 0).drag(0.97).lit();
@@ -274,6 +325,21 @@ public final class SpellEffects {
 				? SpellParticle.spawn(Shape.SPARK, at, v).ramp(e.ramp[0], e.ramp[1], e.ramp[2]).life(life).size(0.1 * k, 0).lit()
 				: SpellParticle.spawn(Shape.MOTE, at, v).ramp(e.ramp).life(life * 1.4).size(0.07 * k, 0).fall(-0.002).drag(0.95).lit();
 		};
+	}
+
+	/** Drops that jump off where water lands, with a bit of mist. */
+	static void splash(Vec3 at, Vec3 way, Vec3 face, double k) {
+		Vec3 back = way.subtract(face.scale(1.5 * way.dot(face)));
+		for (int i = amount(8 + 8 * k); i > 0; i--) {
+			Vec3 v = back.scale(0.1 + RANDOM.nextDouble() * 0.16).add(randomDirection().scale(0.14 + 0.07 * k)).add(face.scale(0.08 + RANDOM.nextDouble() * 0.14));
+			drop(at.add(face.scale(0.1)), v, k);
+		}
+		for (int i = amount(1 + k); i > 0; i--)
+			SpellParticle.spawn(Shape.MIST, at.add(face.scale(0.15)).add(randomDirection().scale(0.15 * k)), back.scale(0.06).add(randomDirection().scale(0.05)).add(face.scale(0.04))).ramp(FOAM).life(14 + RANDOM.nextInt(12)).size(0.22 * k, 0.5 * k).drag(0.9);
+	}
+
+	static void drop(Vec3 at, Vec3 v, double k) {
+		SpellParticle.spawn(Shape.DROP, at, v).ramp(RANDOM.nextInt(3) == 0 ? FOAM : pick(Element.WATER.ramp, 0, 3)).life(40).size(0.05 + RANDOM.nextDouble() * 0.07 * k, 0).fall(0.03).drag(0.98).streams().splashes();
 	}
 
 	private static void dust(Vec3 at, Vec3 v, double k) {

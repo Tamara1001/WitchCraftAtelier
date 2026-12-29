@@ -3,7 +3,9 @@ package dev.tamara1001.witchcraft.spell;
 import dev.tamara1001.witchcraft.mob.Brushbuddy;
 import dev.tamara1001.witchcraft.net.ClearPayload;
 import dev.tamara1001.witchcraft.net.SpellPayload;
+import dev.tamara1001.witchcraft.water.Water;
 import dev.tamara1001.witchcraft.world.AtelierData;
+import dev.tamara1001.witchcraft.world.SpellFires;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -26,10 +28,16 @@ public final class Spells {
 	public static void register() {
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			AtelierData.of(level).tick(level);
+			SpellFires.tick(level);
+			Water.tick(level);
 			var runs = RUNNING.get(level);
 			if (runs != null) runs.removeIf(run -> !run.tick());
 		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> RUNNING.clear());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			RUNNING.clear();
+			Water.forget();
+			SpellFires.forget();
+		});
 	}
 
 	public static void cast(ServerLevel level, Spell spell) {
@@ -38,9 +46,11 @@ public final class Spells {
 		for (var player : PlayerLookup.around(level, spell.origin(), 160)) ServerPlayNetworking.send(player, new SpellPayload(spell));
 	}
 
-	/** Ends every spell of a level at once. */
+	/** Ends every spell of a level at once, with the water and the fire they left. */
 	public static void clear(ServerLevel level) {
 		RUNNING.remove(level);
+		Water.clear(level);
+		SpellFires.clear(level);
 		for (var player : level.players()) ServerPlayNetworking.send(player, ClearPayload.INSTANCE);
 	}
 

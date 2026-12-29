@@ -158,6 +158,43 @@ for y in range(32):
         step = int(v) + (1 if v % 1 > .5 and (x + y) % 2 else 0)
         glow.putpixel((x, y), (255, 255, 255, min(255, step * 36)))
 frames.append(glow)
+
+
+def flame(stage, seed):
+    """A tongue of fire, tip up: white inside, orange at the edge, and torn from below as it goes out."""
+    r = random.Random(seed)
+    im = Image.new("RGBA", (16, 16))
+    lean, width = r.uniform(-1.5, 1.5), 4.8 - stage * .25
+    for y in range(16):
+        t = y / 15
+        # Narrow tip, belly below the middle, round foot.
+        half = width * math.sin(math.pi * min(1, t ** .8 * .93 + .04)) ** .9
+        middle = 7.5 + lean * math.sin(t * 5 + seed) * (1 - t)
+        for x in range(16):
+            edge = abs(x - middle) / max(.1, half)
+            if edge > 1 or r.random() < (stage - 2) * .16 * (t + .3):
+                continue
+            heat = (1 - edge) * (1.15 - .13 * stage) * (.45 + .75 * t)
+            im.putpixel((x, y), ((255, 252, 224) if heat > .58 else (255, 230, 120) if heat > .32 else (255, 186, 62) if heat > .12 else (255, 138, 40)) + (255,))
+    return im
+
+
+def haze(size, seed):
+    """A soft cloud in four flat steps of transparency."""
+    r = random.Random(seed)
+    im = Image.new("RGBA", (16, 16))
+    bumps = [(7.5 + r.uniform(-3, 3), 7.5 + r.uniform(-3, 3), size * r.uniform(.5, .8)) for _ in range(6)]
+    for y in range(16):
+        for x in range(16):
+            v = min(1, sum(max(0, 1 - math.hypot(x - a, y - b) / k) for a, b, k in bumps) * .7)
+            v *= min(1, max(0, (7.8 - math.hypot(x - 7.5, y - 7.5)) / 2.5))
+            shade = L if (y + r.random() * 2) < 8 else M
+            im.putpixel((x, y), (shade, shade, shade, int(math.ceil(v * 4 - .25) / 4 * 235) if v > .06 else 0))
+    return im
+
+
+frames += [flame(i, i + 3) for i in range(6)]
+frames += [haze(5 + i * .8, i + 20) for i in range(4)]
 for i, frame in enumerate(frames):
     save(frame, f"particle/spell_{i:02}")
 write("particles/spell.json", {"textures": [f"witchcraft:spell_{i:02}" for i in range(len(frames))]})

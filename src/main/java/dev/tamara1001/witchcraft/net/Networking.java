@@ -22,6 +22,7 @@ public final class Networking {
 		toClient.register(SpellPayload.TYPE, SpellPayload.CODEC);
 		toClient.register(ClearPayload.TYPE, ClearPayload.CODEC);
 		toClient.register(ImpactPayload.TYPE, ImpactPayload.CODEC);
+		toClient.register(WaterPayload.TYPE, WaterPayload.CODEC);
 		var toServer = PayloadTypeRegistry.serverboundPlay();
 		toServer.register(InkPayload.TYPE, InkPayload.CODEC);
 		toServer.register(PosePayload.TYPE, PosePayload.CODEC);

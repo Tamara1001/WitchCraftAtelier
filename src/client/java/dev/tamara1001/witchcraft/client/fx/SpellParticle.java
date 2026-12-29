@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 public class SpellParticle extends SingleQuadParticle {
 	/** Groups of sprites, in the order of {@code particles/spell.json}. */
 	public enum Shape {
-		PUFF(0, 4), DROP(4, 1), SPLASH(5, 3), SHARD(8, 3), CRESCENT(11, 3), MOTE(14, 1), SPARK(15, 3), GLOW(18, 1);
+		PUFF(0, 4), DROP(4, 1), SPLASH(5, 3), SHARD(8, 3), CRESCENT(11, 3), MOTE(14, 1), SPARK(15, 3), GLOW(18, 1), FLAME(19, 6), SMOKE(25, 4), MIST(25, 4);
 
 		final int first, count;
 
@@ -60,8 +60,8 @@ public class SpellParticle extends SingleQuadParticle {
 	private final int variant;
 	private int[] ramp = Element.FIRE.ramp;
 	private Path path;
-	private boolean lit, splashes;
-	private float size = 0.2f, grow, spin;
+	private boolean lit, splashes, streams;
+	private float size = 0.2f, grow, spin, sway, near = 1;
 
 	private SpellParticle(ClientLevel level, Shape shape, Vec3 at, Vec3 velocity) {
 		super(level, at.x, at.y, at.z, sprites.getSprites().get(shape.first));
@@ -97,6 +97,10 @@ public class SpellParticle extends SingleQuadParticle {
 	SpellParticle drag(double keep) { friction = (float) keep; return this; }
 	SpellParticle spin(double radians) { spin = (float) radians; roll = oRoll = random.nextFloat() * 6.283f; return this; }
 	SpellParticle lit() { lit = true; return this; }
+	/** Points along its way on the screen, like a tongue of fire. */
+	SpellParticle streams() { streams = true; return this; }
+	/** Strays from its way, more the bigger the number. */
+	SpellParticle sway(double k) { sway = (float) k; return this; }
 	SpellParticle solid() { hasPhysics = true; return this; }
 	SpellParticle splashes() { splashes = hasPhysics = true; return this; }
 
@@ -114,6 +118,11 @@ public class SpellParticle extends SingleQuadParticle {
 	public void tick() {
 		oRoll = roll;
 		roll += spin;
+		if (sway > 0) {
+			xd += random.nextGaussian() * sway;
+			yd += random.nextGaussian() * sway * 0.6;
+			zd += random.nextGaussian() * sway;
+		}
 		if (path != null) {
 			xo = x;
 			yo = y;
@@ -138,27 +147,51 @@ public class SpellParticle extends SingleQuadParticle {
 		look();
 	}
 
+	/** Turns the sprite so its top follows the movement. */
+	private void point() {
+		var camera = Minecraft.getInstance().gameRenderer.mainCamera();
+		double dx = x - xo, dy = y - yo, dz = z - zo;
+		var left = camera.leftVector();
+		var up = camera.upVector();
+		double across = -(dx * left.x() + dy * left.y() + dz * left.z()), above = dx * up.x() + dy * up.y() + dz * up.z();
+		if (across * across + above * above < 1e-5) return;
+		float to = (float) -Math.atan2(across, above);
+		roll = age <= 1 ? to : oRoll + (float) Math.IEEEremainder(to - oRoll, Math.PI * 2) * 0.6f;
+		if (age <= 1) oRoll = roll;
+	}
+
 	private float progress(float a) { return Math.min(0.999f, (age + a) / lifetime); }
 
 	private void look() {
+		if (streams) point();
+		// What is about to touch the camera shrinks, or a single pixel would cover the view.
+		double close = Minecraft.getInstance().gameRenderer.mainCamera().position().distanceTo(new Vec3(x, y, z));
+		near = shape == Shape.GLOW ? (float) Math.clamp(close / 6, 0.15, 1) : (float) Math.clamp((close - 0.5) / 2.5, 0, 1);
 		float t = progress(0);
 		int color = ramp[(int) (t * ramp.length)];
 		setColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f);
 		// Puffs and splashes play their frames; the rest keep the one they got.
-		boolean animated = shape == Shape.PUFF || shape == Shape.SPLASH || shape == Shape.SPARK;
+		boolean animated = shape == Shape.PUFF || shape == Shape.SPLASH || shape == Shape.SPARK || shape == Shape.FLAME || shape == Shape.SMOKE || shape == Shape.MIST;
 		setSprite(sprites.getSprites().get(shape.first + (animated ? (int) (t * shape.count) : variant)));
 		if (shape == Shape.GLOW) setAlpha(0.42f * (1 - t));
+		else if (shape == Shape.SMOKE) setAlpha(0.6f * Math.min(1, t * 5) * (1 - t));
+		else if (shape == Shape.MIST) setAlpha(0.5f * (1 - t));
 	}
 
 	@Override
 	public float getQuadSize(float a) {
 		float t = progress(a);
 		// Sizes jump in steps of a pixel, like a sprite would.
-		float s = size + grow * t;
-		if (t > 0.75f && shape != Shape.GLOW) s *= 1 - (t - 0.75f) * 2.4f;
+		float s = (size + grow * t) * near;
+		if (s < 0.004f) return 0;
+		if (t > 0.75f && shape != Shape.GLOW && shape != Shape.SMOKE && shape != Shape.MIST) s *= 1 - (t - 0.75f) * 2.4f;
 		return Math.max(1, Math.round(s * 32)) / 32f;
 	}
 
-	@Override protected Layer getLayer() { return shape == Shape.GLOW ? ADDITIVE : SOLID; }
+	@Override protected Layer getLayer() { return switch (shape) {
+			case GLOW -> ADDITIVE;
+			case SMOKE, MIST -> Layer.TRANSLUCENT;
+			default -> SOLID;
+		}; }
 	@Override protected int getLightCoords(float a) { return lit || shape == Shape.GLOW ? LightCoordsUtil.FULL_BRIGHT : super.getLightCoords(a); }
 }
