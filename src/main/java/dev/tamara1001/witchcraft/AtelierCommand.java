@@ -28,6 +28,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelData;
 
@@ -81,8 +82,9 @@ final class AtelierCommand {
 		if (player != null) player.teleportTo(0.5, origin.getY() + 60, 0.5);
 		if (player != null) player.getAbilities().flying = player.getAbilities().mayfly;
 		if (player != null) player.onUpdateAbilities();
-		// Nobody wants a creeper in the library.
+		// Nobody wants a creeper in the library, nor a horse on fire in the meadow.
 		source.getServer().setDifficulty(Difficulty.PEACEFUL, true);
+		source.getLevel().getGameRules().set(GameRules.SPAWN_MOBS, false, source.getServer());
 		ValleyBuilder.start(source.getLevel(), origin, level -> {
 			level.setRespawnData(LevelData.RespawnData.of(level.dimension(), origin.offset(0, 2, 22), 180, 0));
 			if (player != null) Outfit.dress(player);

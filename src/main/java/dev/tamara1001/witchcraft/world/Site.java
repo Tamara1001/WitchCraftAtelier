@@ -123,11 +123,11 @@ public class Site {
 		EaselBlock.hang(level, at(x, y, z), state, style).fix(guide, false);
 	}
 
-	/** A canvas that hangs in the air over the ground of this place. */
-	public void floating(double x, double z, Direction towardsViewer, CanvasStyle style, String guide) {
+	/** A canvas that hangs in the air. */
+	public void floating(double x, double y, double z, Direction towardsViewer, CanvasStyle style, String guide) {
 		int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
 		sights.add(new int[] {bx, bz, towardsViewer.getStepX(), towardsViewer.getStepZ()});
-		var canvas = CanvasEntity.create(level, style, point(x, Terrain.ground(bx, bz) + 2.4, z), 0, towardsViewer.getOpposite().toYRot(), 0, false);
+		var canvas = CanvasEntity.create(level, style, point(x, y, z), 0, towardsViewer.getOpposite().toYRot(), 0, false);
 		level.addFreshEntity(canvas.fix(guide, true));
 	}
 

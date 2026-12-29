@@ -6,6 +6,7 @@ import dev.tamara1001.witchcraft.WitchCraft;
 import dev.tamara1001.witchcraft.canvas.CanvasEntity;
 import dev.tamara1001.witchcraft.canvas.CanvasFrame;
 import dev.tamara1001.witchcraft.canvas.PenItem;
+import dev.tamara1001.witchcraft.client.fx.ShaderPacks;
 import dev.tamara1001.witchcraft.spell.Element;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -18,6 +19,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -139,16 +141,24 @@ public class CanvasRenderer extends EntityRenderer<CanvasEntity, CanvasRenderer.
 		out.submitCustomGeometry(poses, RenderTypes.entityCutout(BACK), (pose, buffer) ->
 			quad(pose, buffer, state, HALF, true, -1, OverlayTexture.NO_OVERLAY, light));
 		if (state.glow != CanvasEntity.DARK) {
-			int data = OverlayTexture.pack(state.glowAge, state.glow);
-			out.submitCustomGeometry(poses, SealInk.GLOW.apply(state.mask), (pose, buffer) -> {
-				quad(pose, buffer, state, -HALF * 2, false, state.color, data, light);
-				quad(pose, buffer, state, HALF * 2, true, state.color, data, light);
+			// Shader packs only take programs they know: with one, the ink glows like the eyes of a spider and the pulse goes in its colour.
+			boolean pack = ShaderPacks.inUse();
+			int data = pack ? OverlayTexture.NO_OVERLAY : OverlayTexture.pack(state.glowAge, state.glow);
+			int color = pack ? pulse(state) : state.color;
+			out.submitCustomGeometry(poses, pack ? RenderTypes.eyes(state.mask) : SealInk.GLOW.apply(state.mask), (pose, buffer) -> {
+				quad(pose, buffer, state, -HALF * 2, false, color, data, light);
+				quad(pose, buffer, state, HALF * 2, true, color, data, light);
 			});
 		}
 		poses.popPose();
 		if (state.drawing && state.flow > 0 && state.flow < FLOW_TICKS) submitFlow(state, poses, out);
 		if (state.penAt != null) submitPen(state, poses, out);
 		super.submit(state, poses, out, camera);
+	}
+
+	private static int pulse(State s) {
+		float level = s.glow == CanvasEntity.PREPARED ? 0.4f + 0.15f * Mth.sin(s.ageInTicks * 0.11f) : 0.85f + 0.15f * Mth.sin(s.ageInTicks * 0.55f);
+		return ARGB.scaleRGB(s.color, level);
 	}
 
 	/** One side of the paper, {@code depth} blocks along the viewer's direction. Lit as if it faced up, so ink reads the same from any side. */

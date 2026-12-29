@@ -1,6 +1,5 @@
 package dev.tamara1001.witchcraft.client.fx;
 
-import net.fabricmc.loader.api.FabricLoader;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -41,18 +40,7 @@ public class SpellParticle extends SingleQuadParticle {
 			.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)).build());
 	private static final Layer ADDITIVE = new Layer(true, TextureAtlas.LOCATION_PARTICLES, GLOW);
 
-	/** Shader packs replace the particle program; Iris has to be told that ours is a particle too. */
-	public static void tellIris() {
-		if (!FabricLoader.getInstance().isModLoaded("iris")) return;
-		try {
-			var api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-			var program = Class.forName("net.irisshaders.iris.api.v0.IrisProgram");
-			api.getMethod("assignPipeline", RenderPipeline.class, program)
-				.invoke(api.getMethod("getInstance").invoke(null), GLOW, program.getField("PARTICLES_TRANSLUCENT").get(null));
-		} catch (ReflectiveOperationException e) {
-			WitchCraft.LOGGER.warn("This version of Iris doesn't take our particles: {}", e.toString());
-		}
-	}
+	public static void tellIris() { ShaderPacks.assign(GLOW, "PARTICLES_TRANSLUCENT"); }
 
 	static FabricSpriteSet sprites;
 

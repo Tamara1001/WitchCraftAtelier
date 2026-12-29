@@ -255,10 +255,11 @@ public final class ValleyBuilder {
 
 	/** A row of sheets floating between the square and the castle, to try a spell of each kind without carrying anything. */
 	private void gallery() {
-		site.floating(-5, 23.5, Direction.NORTH, CanvasStyle.LARGE, "water_jet");
-		site.floating(-2, 23.5, Direction.NORTH, CanvasStyle.LARGE, "blaze");
-		site.floating(3, 23.5, Direction.NORTH, CanvasStyle.LARGE, "gust");
-		site.floating(6, 23.5, Direction.NORTH, CanvasStyle.LARGE, "thrown_rock");
+		double y = Terrain.ground(0, 23) + 2.5;
+		site.floating(-5, y, 23.5, Direction.NORTH, CanvasStyle.LARGE, "water_jet");
+		site.floating(-2, y, 23.5, Direction.NORTH, CanvasStyle.LARGE, "blaze");
+		site.floating(3, y, 23.5, Direction.NORTH, CanvasStyle.LARGE, "gust");
+		site.floating(6, y, 23.5, Direction.NORTH, CanvasStyle.LARGE, "thrown_rock");
 	}
 
 	private void inhabitants() {
