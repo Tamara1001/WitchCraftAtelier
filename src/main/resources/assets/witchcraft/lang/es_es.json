@@ -250,5 +250,22 @@
   "message.witchcraft.floating": "El lienzo queda flotando",
   "screen.witchcraft.hold_float": "Mantené [E] para dejarlo flotando",
   "item.witchcraft.apprentice_hat": "Sombrero de aprendiz",
-  "item.witchcraft.apprentice_robe": "Túnica de aprendiz"
+  "item.witchcraft.apprentice_robe": "Túnica de aprendiz",
+  "sign.witchcraft.tower": "1. Tomá la pluma y el lienzo\n2. Clic derecho y calcá el sello\n3. Cerrá el anillo para abrir",
+  "sign.witchcraft.valley": "↑ Castillo\n↗ Fuego\n↖ Viento\n→ Agua\n← Tierra\n↘ Cueva de la luz",
+  "sign.witchcraft.fire": "FUEGO\nEncendé los tres braseros",
+  "sign.witchcraft.water": "AGUA\nLlená el aljibe hasta que desborde",
+  "sign.witchcraft.earth": "TIERRA\nRompele la boca al gigante",
+  "sign.witchcraft.wind": "VIENTO\nSoplá las aspas del molino",
+  "sign.witchcraft.light": "LUZ\nDespertá los cinco cristales de la cueva",
+  "sign.witchcraft.castle": "Rompé todo\nReparar:\n/atelier reset",
+  "sign.witchcraft.open": "¡La puerta está abierta!",
+  "sign.witchcraft.solved": "¡LOGRADO!\nEn un rato vuelve a empezar",
+  "challenge.witchcraft.tower": "La puerta está abierta. Afuera te esperan cinco desafíos",
+  "challenge.witchcraft.fire": "El faro de fuego arde sobre el valle",
+  "challenge.witchcraft.water": "El aljibe desborda y la rueda gira",
+  "challenge.witchcraft.earth": "El gigante de piedra despertó",
+  "challenge.witchcraft.wind": "El molino vuela y suenan las campanas",
+  "challenge.witchcraft.light": "La cueva se llenó de estrellas",
+  "challenge.witchcraft.finale": "Los cinco elementos están despiertos"
 }

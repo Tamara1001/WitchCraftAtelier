@@ -30,7 +30,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelData;
 
 import java.util.Arrays;
-import java.util.Set;
 
 /** {@code /atelier}: shortcuts to show and test the mod. */
 final class AtelierCommand {
@@ -68,14 +67,14 @@ final class AtelierCommand {
 		int lowest = level.getMinY() + 8;
 		level.getChunk(0, 0);
 		int surface = level.getHeight(Heightmap.Types.OCEAN_FLOOR, 0, 0) - 1;
-		return surface < lowest + 6 ? lowest : surface;
+		return surface < lowest + 14 ? lowest : surface;
 	}
 
 	/** Builds the valley around the middle of the world and takes whoever asked to the tower. */
 	private static int build(CommandContext<CommandSourceStack> context) {
 		var source = context.getSource();
 		source.sendSuccess(() -> Component.translatable("command.witchcraft.building"), true);
-		BlockPos origin = new BlockPos(0, valleyFloor(source.getLevel()), 0);
+		BlockPos origin = dev.tamara1001.witchcraft.challenge.Challenges.origin(source.getLevel(), new BlockPos(0, valleyFloor(source.getLevel()), 0));
 		var player = source.getPlayer();
 		if (player != null) player.teleportTo(0.5, origin.getY() + 60, 0.5);
 		if (player != null) player.getAbilities().flying = player.getAbilities().mayfly;
@@ -84,9 +83,8 @@ final class AtelierCommand {
 		source.getServer().setDifficulty(Difficulty.PEACEFUL, true);
 		ValleyBuilder.start(source.getLevel(), origin, level -> {
 			level.setRespawnData(LevelData.RespawnData.of(level.dimension(), origin.offset(0, 2, 22), 180, 0));
-			if (player != null && player.getInventory().isEmpty()) kit(player);
 			if (player != null) Outfit.dress(player);
-			if (player != null) player.teleportTo(level, 0.5, origin.getY() + 2, 22.5, Set.of(), 180, 0, true);
+			if (player != null) ValleyBuilder.welcome(player, origin);
 			source.sendSuccess(() -> Component.translatable("command.witchcraft.built"), true);
 		});
 		return 1;
@@ -106,8 +104,12 @@ final class AtelierCommand {
 	private static int reset(CommandContext<CommandSourceStack> context) {
 		var level = context.getSource().getLevel();
 		Spells.clear(level);
-		for (Entity e : level.getAllEntities()) if (e instanceof DebrisEntity || e instanceof ItemEntity) e.discard();
+		for (Entity e : level.getAllEntities()) {
+			if (e instanceof DebrisEntity || e instanceof ItemEntity) e.discard();
+			else if (e instanceof CanvasEntity canvas) canvas.reset();
+		}
 		int count = AtelierData.of(level).restore(level);
+		dev.tamara1001.witchcraft.challenge.Challenges.reset(level);
 		context.getSource().sendSuccess(() -> Component.translatable("command.witchcraft.reset", count), true);
 		return Math.max(1, count);
 	}

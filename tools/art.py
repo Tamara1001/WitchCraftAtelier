@@ -65,20 +65,14 @@ for name, (w, h) in SIZES.items():
 save(paper(44, 44, 1.6).point(lambda v: v), "canvas/back")
 
 
-def sheet_icon(w, h, seal, notebook=False, colour=(58, 42, 51)):
+def sheet_icon(w, h, notebook=False):
+    """Blank paper: what somebody draws is only seen on the sheet itself."""
     im = Image.new("RGBA", (16, 16))
     d = ImageDraw.Draw(im)
     x, y = (16 - w) // 2, (16 - h) // 2
     d.rectangle((x, y, x + w - 1, y + h - 1), PAPER[2] + (255,), (122, 92, 58, 255))
     d.line((x + 1, y + h - 2, x + w - 2, y + h - 2), PAPER[0] + (255,))
     d.line((x + 1, y + 1, x + w - 2, y + 1), PAPER[3] + (255,))
-    r = seal
-    d.ellipse((8 - r, 8 - r, 7 + r, 7 + r), None, colour + (255,))
-    im.putpixel((7, 7), (194, 66, 34, 255))
-    im.putpixel((8, 8), (194, 66, 34, 255))
-    if r > 3:
-        for p in ((7, 6), (8, 7), (7, 8)):
-            im.putpixel(p, (194, 66, 34, 255))
     if notebook:
         for i in range(y, y + h, 2):
             im.putpixel((x, i), (110, 60, 46, 255))
@@ -86,11 +80,11 @@ def sheet_icon(w, h, seal, notebook=False, colour=(58, 42, 51)):
     return im
 
 
-save(sheet_icon(9, 9, 2), "item/small_sheet")
-save(sheet_icon(12, 12, 3), "item/sheet")
-save(sheet_icon(15, 15, 5), "item/large_sheet")
-save(sheet_icon(12, 16, 4), "item/poster")
-save(sheet_icon(11, 14, 3, True), "item/notebook")
+save(sheet_icon(9, 9), "item/small_sheet")
+save(sheet_icon(12, 12), "item/sheet")
+save(sheet_icon(15, 15), "item/large_sheet")
+save(sheet_icon(12, 16), "item/poster")
+save(sheet_icon(11, 14, True), "item/notebook")
 for name in SIZES:
     write(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"witchcraft:item/{name}"}})
     # In third person the paper faces forward, not sideways like a sword.
@@ -265,51 +259,6 @@ d.line((169, 5, 169, 204), (74, 43, 34, 255), 3)
 for cx, cy, sx, sy in ((3, 3, 1, 1), (336, 3, -1, 1), (3, 206, 1, -1), (336, 206, -1, -1)):
     d.polygon([(cx, cy), (cx + 12 * sx, cy), (cx, cy + 12 * sy)], (217, 166, 74, 255), (138, 90, 40, 255))
 save(book, "gui/grimoire")
-
-# ------------------------------------------------------------------ Brushbuddy: white fur, ink on the tail
-
-FUR = [(214, 208, 206), (232, 228, 224), (246, 243, 238), (255, 254, 250)]
-skin = Image.new("RGBA", (48, 40))
-for y in range(40):
-    for x in range(48):
-        skin.putpixel((x, y), FUR[1 + (rng.random() < .75) + (rng.random() < .3)] + (255,))
-
-
-def shade(x, y, w, h, tone):
-    for py in range(y, y + h):
-        for px in range(x, x + w):
-            if rng.random() < .8:
-                skin.putpixel((px, py), tone + (255,))
-
-
-# Undersides are a bit darker: each box keeps its bottom face to the right of the top one.
-shade(13, 0, 7, 6, FUR[0])
-shade(11, 13, 6, 5, FUR[0])
-face = (6, 6)
-for ex in (1, 5):
-    skin.putpixel((face[0] + ex, face[1] + 3), (43, 34, 51, 255))
-    skin.putpixel((face[0] + ex, face[1] + 2), (43, 34, 51, 255))
-for bx in (0, 6):
-    skin.putpixel((face[0] + bx, face[1] + 4), (244, 190, 186, 255))
-skin.putpixel((face[0] + 3, face[1] + 4), (212, 138, 138, 255))
-for y in range(13, 17):
-    for x in range(22, 30):
-        skin.putpixel((x, y), (222, 190, 178, 255))
-for y in range(24, 33):
-    for x in range(18, 32):
-        skin.putpixel((x, y), rng.choice([(43, 34, 51), (43, 34, 51), (66, 52, 82)]) + (255,))
-save(skin, "entity/brushbuddy")
-egg = Image.new("RGBA", (16, 16))
-d = ImageDraw.Draw(egg)
-d.ellipse((2, 5, 6, 11), FUR[2] + (255,), OUTLINE + (255,))
-d.rounded_rectangle((3, 5, 11, 11), 2, FUR[2] + (255,), OUTLINE + (255,))
-d.rectangle((4, 6, 10, 9), FUR[2] + (255,))
-d.polygon([(11, 6), (15, 3), (13, 9)], (66, 52, 82, 255), OUTLINE + (255,))
-for q in ((4, 7), (6, 7)):
-    egg.putpixel(q, OUTLINE + (255,))
-for q in ((4, 12), (5, 12), (9, 12), (10, 12)):
-    egg.putpixel(q, OUTLINE + (255,))
-save(egg, "item/brushbuddy_spawn_egg")
 
 # ------------------------------------------------------------------ the easel, two blocks tall
 

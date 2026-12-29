@@ -55,6 +55,8 @@ public class CanvasEntity extends Entity {
 	private int putAway = -1;
 	private CanvasInk pages = CanvasInk.BLANK;
 	private int glowTicks;
+	/** Belongs to the place: nobody can take it, and a reset leaves it blank with this guide. Null if it is somebody's. */
+	private String fixedGuide;
 	/** Client only: age at which the glow last changed, to animate it from there. */
 	public int glowSince;
 	/** Client only: age at which it was last flipped. */
@@ -109,6 +111,28 @@ public class CanvasEntity extends Entity {
 	}
 	public boolean held() { return entityData.get(HOLDER) >= 0; }
 	public boolean heldBy(Player player) { return entityData.get(HOLDER) == player.getId(); }
+	public boolean fixed() { return fixedGuide != null; }
+
+	/** Makes it part of the place, with a guide to trace. */
+	public CanvasEntity fix(String guide, boolean floating) {
+		fixedGuide = guide;
+		entityData.set(FLOATING, floating);
+		setGuide(guide);
+		return this;
+	}
+
+	/** After a reset the fixed ones are blank again, and those left around by the players are gone. */
+	public void reset() {
+		if (held()) return;
+		if (!fixed()) {
+			discard();
+			return;
+		}
+		setPages(CanvasInk.BLANK);
+		setGuide(fixedGuide);
+		setGlow(DARK, "", 0);
+	}
+
 	public boolean floating() { return entityData.get(FLOATING); }
 	public Rotations rotations() { return entityData.get(POSE); }
 	public boolean flipped() { return entityData.get(FLIPPED); }
@@ -241,7 +265,7 @@ public class CanvasEntity extends Entity {
 	@Override
 	public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
 		if (player instanceof ServerPlayer server) {
-			if (player.isSecondaryUseActive()) take(player);
+			if (player.isSecondaryUseActive() && !fixed()) take(player);
 			else if (PenItem.ready(server)) ServerPlayNetworking.send(server, new OpenDrawPayload(getId()));
 		}
 		return InteractionResult.SUCCESS;
@@ -270,7 +294,7 @@ public class CanvasEntity extends Entity {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-		if (isRemoved() || held() || !(source.getEntity() instanceof Player player)) return false;
+		if (isRemoved() || held() || fixed() || !(source.getEntity() instanceof Player player)) return false;
 		take(player);
 		return true;
 	}
@@ -286,6 +310,7 @@ public class CanvasEntity extends Entity {
 		setPages(in.read("ink", CanvasInk.CODEC).orElse(CanvasInk.BLANK));
 		setGuide(in.getStringOr("guide", ""));
 		entityData.set(FLOATING, in.getBooleanOr("floating", false));
+		fixedGuide = in.getString("fixed_guide").orElse(null);
 	}
 
 	@Override
@@ -296,6 +321,7 @@ public class CanvasEntity extends Entity {
 		out.store("ink", CanvasInk.CODEC, pages);
 		out.putString("guide", guide());
 		out.putBoolean("floating", floating());
+		if (fixed()) out.putString("fixed_guide", fixedGuide);
 	}
 
 }

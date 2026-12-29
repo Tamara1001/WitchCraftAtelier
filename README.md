@@ -30,8 +30,9 @@ Es un port de [Glyph Atelier](https://github.com/Tamara1001/GlyphAtelier), un ju
 
 1. Instalá [Fabric](https://fabricmc.net/use/installer/) para Minecraft 26.2 y [Fabric API](https://modrinth.com/mod/fabric-api). Poné el `.jar` del mod en la carpeta `mods`.
 2. Creá un mundo **nuevo**, superplano, en creativo y con comandos.
-3. Escribí `/atelier build`. En unos segundos aparece el valle y recibís lienzos y atriles.
-4. Mirá un atril y tocá `TAB`. Repasá la guía y cerrá el anillo.
+3. Escribí `/atelier build`. En unos segundos aparece el valle y quedás dentro de la torre.
+4. Agarrá lo que hay en los pedestales, hacé clic derecho y calcá el sello. Al cerrar el anillo se abre la puerta.
+5. Afuera hay un desafío por elemento: encender el faro, llenar el aljibe, mover el molino, abrir la boca del gigante y despertar los cristales de la cueva. También hay un castillo para romper. `/atelier reset` deja todo como nuevo.
 
 > `/atelier build` reemplaza el terreno en un radio de 92 bloques alrededor de 0, 0 y pone el mundo en pacífico. No lo uses en un mundo que quieras conservar.
 

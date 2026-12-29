@@ -21,6 +21,7 @@ public final class WitchCraft implements ModInitializer {
 		Networking.register();
 		Spells.register();
 		ValleyBuilder.register();
+		dev.tamara1001.witchcraft.challenge.Challenges.register();
 		AtelierCommand.register();
 		SealService.warmUp();
 	}
