@@ -98,7 +98,7 @@ public abstract class Challenge {
 
 	protected final boolean reaches(Spell spell, int age, AABB box) {
 		if (spell.origin().distanceToSqr(box.getCenter()) > 60 * 60) return false;
-		return SpellReach.touches(spell, age, box, spell.form() == Spell.Form.VORTEX ? Spells.ground(site.level, spell.vortexAt(age)) : Vec3.ZERO);
+		return SpellReach.touches(site.level, spell, age, box, spell.form() == Spell.Form.VORTEX ? Spells.ground(site.level, spell.vortexAt(age)) : Vec3.ZERO);
 	}
 
 	protected final boolean anybodyIn(AABB box) { return !site.level.getEntitiesOfClass(Player.class, box).isEmpty(); }

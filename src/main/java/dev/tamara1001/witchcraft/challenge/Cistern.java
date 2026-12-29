@@ -2,6 +2,7 @@ package dev.tamara1001.witchcraft.challenge;
 
 import dev.tamara1001.witchcraft.spell.Element;
 import dev.tamara1001.witchcraft.spell.Spell;
+import dev.tamara1001.witchcraft.water.Water;
 import dev.tamara1001.witchcraft.world.Site;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
@@ -48,7 +49,10 @@ public final class Cistern extends Challenge {
 	/** Water that got out while the glass was broken. */
 	private void dry() {
 		for (int x = -8; x <= 14; x++) for (int z = -10; z <= 3; z++) for (int y = 1; y <= 3; y++)
-			if (Math.max(Math.abs(x), Math.abs(z)) > 3 && site.get(X + x, y, Z + z).is(Blocks.WATER)) site.put(X + x, y, Z + z, Blocks.AIR);
+			if (Math.max(Math.abs(x), Math.abs(z)) > 3) {
+				Water.take(site.level, site.at(X + x, y, Z + z), 1);
+				if (site.get(X + x, y, Z + z).is(Blocks.WATER)) site.put(X + x, y, Z + z, Blocks.AIR);
+			}
 	}
 
 	@Override

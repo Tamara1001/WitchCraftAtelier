@@ -74,6 +74,8 @@ public final class Terrain {
 	/** Whether something tall can stand here without getting in the way. */
 	static boolean free(int x, int z, double margin) {
 		if (Math.hypot(x, z) > CLIFF - 5 || toPath(x, z) < 3 || lakeDepth(x, z) > -0.4) return false;
+		// The way from the square to the castle stays open: it is where the first spells are thrown.
+		if (Math.abs(x) < 9 && z > 0 && z < 40) return false;
 		for (Zone zone : Zone.values()) if (zone.from(x, z) < zone.radius + margin) return false;
 		return true;
 	}

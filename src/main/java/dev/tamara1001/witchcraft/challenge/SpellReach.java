@@ -1,6 +1,8 @@
 package dev.tamara1001.witchcraft.challenge;
 
 import dev.tamara1001.witchcraft.spell.Spell;
+import dev.tamara1001.witchcraft.water.WaterJet;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -9,7 +11,12 @@ final class SpellReach {
 	private SpellReach() {}
 
 	/** {@code foot} is the ground under a twister, which depends on the terrain. */
-	static boolean touches(Spell s, int age, AABB box, Vec3 foot) {
+	static boolean touches(Level level, Spell s, int age, AABB box, Vec3 foot) {
+		if (WaterJet.flows(s)) {
+			// Water falls in an arc, and stops at the first thing it meets.
+			for (int i = 0; i < WaterJet.strands(s); i++) for (Vec3 p : WaterJet.trace(level, s, i, age).points()) if (near(box, p, s.radius() + 0.6)) return true;
+			return false;
+		}
 		switch (s.form()) {
 			case HOLD: return near(box, s.orbCenter(), s.orbRadius() + 1.5);
 			case ORB: return near(box, s.orbAt(age), s.orbRadius() + 0.8);

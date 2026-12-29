@@ -2,7 +2,10 @@ package dev.tamara1001.witchcraft.challenge;
 
 import dev.tamara1001.witchcraft.ModContent;
 import dev.tamara1001.witchcraft.WitchCraft;
+import dev.tamara1001.witchcraft.canvas.CanvasItem;
 import dev.tamara1001.witchcraft.canvas.CanvasStyle;
+import dev.tamara1001.witchcraft.canvas.PenItem;
+import net.minecraft.world.InteractionHand;
 import dev.tamara1001.witchcraft.spell.Spell;
 import dev.tamara1001.witchcraft.world.Site;
 import dev.tamara1001.witchcraft.world.Terrain;
@@ -65,6 +68,7 @@ public final class TowerDoor extends Challenge {
 		long now = site.level.getGameTime();
 		if (now % 10 == 0 && anybodyIn(box(-4, floor - 2, wall + 1.5, 5, floor + 4, wall + 6))) solve(false);
 		if (now % 40 == 0) offer();
+		if (now % 5 == 0) handOver();
 		if (now % 20 == 0 && anybodyIn(room())) dust(ParticleTypes.END_ROD, 0.5, floor + 2.5, wall - 0.2, 1, 0.5, 0.005);
 	}
 
@@ -91,6 +95,21 @@ public final class TowerDoor extends Challenge {
 		sheets.set(ModContent.GUIDE, FIRST);
 		list.add(sheets);
 		return list;
+	}
+
+	/** Whoever took the pen first gets the sheet in the other hand, ready to draw. */
+	private void handOver() {
+		for (Player player : site.level.getEntitiesOfClass(Player.class, room())) {
+			if (PenItem.held(player) == null || !player.getOffhandItem().isEmpty() || !CanvasItem.inHands(player).isEmpty()) continue;
+			var inventory = player.getInventory();
+			for (int i = 0; i < 36; i++) {
+				ItemStack stack = inventory.getItem(i);
+				if (!stack.has(ModContent.GUIDE)) continue;
+				inventory.setItem(i, ItemStack.EMPTY);
+				player.setItemInHand(InteractionHand.OFF_HAND, stack);
+				break;
+			}
+		}
 	}
 
 	/** Leaves on the pedestals whatever the people of the room are missing. */
