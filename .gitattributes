@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.{png,jpg,onnx,data,ogg,jar,gif,nbt} binary
+*.png binary
+*.onnx binary
+*.data binary
+*.ogg binary
+*.jar binary

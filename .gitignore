@@ -1,0 +1,14 @@
+.gradle/
+build/
+run/
+bin/
+out/
+.idea/
+.vscode/
+*.iml
+.env*
+*.log
+.DS_Store
+.claude/
+CLAUDE.md
+AGENTS.md

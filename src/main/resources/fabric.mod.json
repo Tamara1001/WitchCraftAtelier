@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "witchcraft",
+  "version": "${version}",
+  "name": "WitchCraft Atelier",
+  "description": "Draw a seal by hand and it becomes a spell. A Fabric port of Glyph Atelier.",
+  "authors": ["Tamara D'Angelo"],
+  "contact": { "sources": "https://github.com/Tamara1001/GlyphAtelier" },
+  "license": "GPL-3.0-only",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.tamara1001.witchcraft.WitchCraft"],
+    "client": ["dev.tamara1001.witchcraft.client.WitchCraftClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
