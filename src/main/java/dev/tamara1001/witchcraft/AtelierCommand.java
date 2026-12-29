@@ -28,6 +28,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelData;
@@ -80,6 +81,9 @@ final class AtelierCommand {
 		BlockPos origin = dev.tamara1001.witchcraft.challenge.Challenges.origin(source.getLevel(), new BlockPos(0, valleyFloor(source.getLevel()), 0));
 		var player = source.getPlayer();
 		if (player != null) player.teleportTo(0.5, origin.getY() + 60, 0.5);
+		// Whoever can't fly watches as a spectator: otherwise the fall would kill them before there is a tower to stand on.
+		GameType mode = player == null || player.getAbilities().mayfly ? null : player.gameMode.getGameModeForPlayer();
+		if (mode != null) player.setGameMode(GameType.SPECTATOR);
 		if (player != null) player.getAbilities().flying = player.getAbilities().mayfly;
 		if (player != null) player.onUpdateAbilities();
 		// Nobody wants a creeper in the library, nor a horse on fire in the meadow.
@@ -87,6 +91,7 @@ final class AtelierCommand {
 		source.getLevel().getGameRules().set(GameRules.SPAWN_MOBS, false, source.getServer());
 		ValleyBuilder.start(source.getLevel(), origin, level -> {
 			level.setRespawnData(LevelData.RespawnData.of(level.dimension(), origin.offset(0, 2, 22), 180, 0));
+			if (mode != null) player.setGameMode(mode);
 			if (player != null) Outfit.dress(player);
 			if (player != null) ValleyBuilder.welcome(player, origin);
 			source.sendSuccess(() -> Component.translatable("command.witchcraft.built"), true);
