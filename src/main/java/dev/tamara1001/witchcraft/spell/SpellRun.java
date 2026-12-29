@@ -114,7 +114,7 @@ final class SpellRun {
 			BlockPos pos = jet.hit().getBlockPos();
 			Direction face = jet.hit().getDirection();
 			Vec3 last = jet.points().getLast(), way = last.subtract(jet.points().get(jet.points().size() - 2)).normalize();
-			Water.pour(level, pos.relative(face), 0.5f * spell.power() / strands);
+			Water.pour(level, pos.relative(face), 0.32f * spell.power() / strands);
 			if ((age + i) % 3 == 0) touch(pos, face, way, 0);
 			if (strands == 1 && spell.power() > 0.8f && age % 24 == 6) blow(last, way, spell.power() * 0.5f);
 			if (age % 9 == 0) sound(last, SoundEvents.GENERIC_SPLASH, 0.35f + 0.1f * spell.power(), 0.8f);
@@ -361,7 +361,7 @@ final class SpellRun {
 				else if (state.is(BlockTags.LEAVES) || burns(state)) {
 					if (spell.power() > 0.7f && random.nextFloat() < 0.12f * chance) DebrisEntity.tear(level, pos, dir.scale(0.3).add(scatter(0.12)).add(0, 0.25, 0), true);
 					else ignite(outside);
-				} else if (random.nextFloat() < 0.3f * chance) ignite(outside);
+				} else if (random.nextFloat() < 0.1f * chance) ignite(outside);
 			}
 			case WATER -> {
 				if (state.is(BlockTags.FIRE)) quench(pos);
@@ -413,7 +413,12 @@ final class SpellRun {
 			BlockHitResult hit = clip(at.subtract(spell.direction().scale(0.3)), at.add(dir.scale(r)));
 			if (hit.getType() != HitResult.Type.MISS) touch(hit.getBlockPos(), hit.getDirection(), dir, 1.6f);
 		}
-		if (spell.element() == Element.WATER) for (int i = 0; i < 8; i++) Water.pour(level, BlockPos.containing(at.add(scatter(1))), 0.7f * power);
+		if (spell.element() == Element.WATER) for (int i = 0; i < 8; i++) {
+			// Stops at whatever is in between, so it never ends up behind a wall.
+			Vec3 from = at.subtract(spell.direction().scale(0.3));
+			BlockHitResult hit = clip(from, from.add(scatter(1.6)));
+			Water.pour(level, hit.getType() == HitResult.Type.MISS ? hit.getBlockPos() : hit.getBlockPos().relative(hit.getDirection()), 0.7f * power);
+		}
 		tear(at, spell.direction(), power, (float) r * 0.75f);
 		light(at, 20);
 	}
@@ -431,7 +436,7 @@ final class SpellRun {
 			case CRYSTAL -> 1.6f;
 			case FIRE -> 1.1f;
 			case WIND -> 0.8f;
-			case WATER -> 0.7f;
+			case WATER -> 0.4f;
 			case LIGHT -> 0f;
 		};
 		BlockPos center = BlockPos.containing(at);

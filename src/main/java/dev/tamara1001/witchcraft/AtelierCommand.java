@@ -103,7 +103,7 @@ final class AtelierCommand {
 	private static int reset(CommandContext<CommandSourceStack> context) {
 		var level = context.getSource().getLevel();
 		Spells.clear(level);
-		for (Entity e : level.getAllEntities()) if (e instanceof DebrisEntity || e instanceof ItemEntity) e.discard();
+		for (Entity e : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) if (e instanceof DebrisEntity || e instanceof ItemEntity) e.discard();
 		int count = AtelierData.of(level).restore(level);
 		context.getSource().sendSuccess(() -> Component.translatable("command.witchcraft.reset", count), true);
 		return Math.max(1, count);

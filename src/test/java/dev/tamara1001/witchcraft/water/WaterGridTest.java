@@ -66,6 +66,32 @@ class WaterGridTest {
 	}
 
 	@Test
+	void aThinWallHoldsIt() {
+		// A tank with walls three blocks high and one thick, filled to the top.
+		var grid = new WaterGrid((x, y, z) -> y < 0 || y < 3 && (Math.abs(x) == 3 && Math.abs(z) <= 3 || Math.abs(z) == 3 && Math.abs(x) <= 3) ? Kind.SOLID : Kind.OPEN);
+		for (int i = 0; i < 140; i++) {
+			grid.add(0, 3, 0, 0.5f);
+			grid.step();
+		}
+		steps(grid, 200);
+		grid.forEach((x, y, z, v) -> assertTrue(Math.abs(x) < 3 && Math.abs(z) < 3, "water at " + x + " " + y + " " + z));
+		assertConserved(70, grid);
+	}
+
+	@Test
+	void aBlockPutInTheWaterPushesItOut() {
+		var blocked = new java.util.HashSet<Long>();
+		var grid = new WaterGrid((x, y, z) -> y < 0 || x < 0 || z < 0 || x > 3 || z > 3 || blocked.contains(WaterGrid.pack(x, y, z)) ? Kind.SOLID : Kind.OPEN);
+		for (int i = 0; i < 8; i++) grid.add(1, i, 1, 1);
+		steps(grid, 200);
+		blocked.add(WaterGrid.pack(2, 0, 2));
+		steps(grid, 200);
+		assertEquals(0, grid.volume(2, 0, 2));
+		assertEquals(0, grid.drained(), 1e-6);
+		assertConserved(8, grid);
+	}
+
+	@Test
 	void aSinkTakesIt() {
 		var grid = new WaterGrid((x, y, z) -> y < 0 ? Kind.SOLID : x > 2 ? Kind.SINK : Kind.OPEN);
 		for (int i = 0; i < 20; i++) grid.add(2, 0, 0, 0.5f);
@@ -90,12 +116,15 @@ class WaterGridTest {
 		for (int i = 0; i < 300; i++) {
 			if (i < 60) grid.add(-5, 3, 7, 0.4f);
 			grid.step();
-			grid.changes(false, (cell, level) -> {
+			grid.changes((cell, level) -> {
 				if (level == 0) seen.remove(cell);
 				else seen.put(cell, level);
 			});
 		}
 		assertEquals(grid.size(), seen.size());
+		Map<Long, Integer> late = new HashMap<>();
+		grid.everything(late::put);
+		assertEquals(seen.keySet(), late.keySet(), "whoever arrives late sees the same cells");
 		seen.forEach((cell, level) -> assertEquals(level / (float) WaterGrid.LEVELS, grid.volume(WaterGrid.x(cell), WaterGrid.y(cell), WaterGrid.z(cell)), 0.02f));
 	}
 

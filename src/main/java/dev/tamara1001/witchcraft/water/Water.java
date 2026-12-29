@@ -3,11 +3,14 @@ package dev.tamara1001.witchcraft.water;
 import dev.tamara1001.witchcraft.canvas.CanvasEntity;
 import dev.tamara1001.witchcraft.net.WaterPayload;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
@@ -19,11 +22,11 @@ import net.minecraft.world.phys.Vec3;
 /** The water that spells leave in each level: joins the {@link WaterGrid} with blocks, entities and players. */
 public final class Water implements WaterGrid.Terrain {
 	private static final Map<ServerLevel, Water> LEVELS = new HashMap<>();
-	/** Everything is sent again this often, for whoever has just arrived. */
-	private static final int REPEAT = 200;
 
 	private final ServerLevel level;
 	private final WaterGrid grid = new WaterGrid(this);
+	/** Who already knows all the water there is. The rest have just joined or come from another dimension. */
+	private final Set<ServerPlayer> told = new HashSet<>();
 	private int time;
 
 	private Water(ServerLevel level) { this.level = level; }
@@ -50,9 +53,16 @@ public final class Water implements WaterGrid.Terrain {
 		grid.step();
 		carry();
 		if (time % 2 != 0) return;
-		var payload = new WaterPayload.Builder();
-		grid.changes(time % REPEAT == 0, payload::add);
-		if (!payload.isEmpty()) for (var player : level.players()) ServerPlayNetworking.send(player, payload.build());
+		var news = new WaterPayload.Builder();
+		grid.changes(news::add);
+		var everything = new WaterPayload.Builder();
+		told.retainAll(level.players());
+		for (var player : level.players()) {
+			boolean arrived = told.add(player);
+			if (arrived && everything.isEmpty()) grid.everything(everything::add);
+			var payload = arrived ? everything : news;
+			if (!payload.isEmpty()) ServerPlayNetworking.send(player, payload.build());
+		}
 	}
 
 	/** Puts entities out and drags them along with the current. */
@@ -89,7 +99,8 @@ public final class Water implements WaterGrid.Terrain {
 			boolean floats = !(e instanceof Player) && depth > 0.5f;
 			if (drag.lengthSqr() < 4e-4 && !floats) continue;
 			e.push(drag.add(0, floats ? 0.05 * depth : 0, 0));
-			e.hurtMarked = true;
+			// Players move themselves and have to be told every time. For the rest now and then is enough, and far less traffic.
+			if (e instanceof Player || (time + e.getId()) % 5 == 0) e.hurtMarked = true;
 		}
 	}
 

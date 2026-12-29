@@ -76,6 +76,7 @@ public class AtelierData extends SavedData {
 	/** Puts everything back. Returns how many blocks it touched. */
 	public int restore(ServerLevel level) {
 		restoring = true;
+		for (Temporary t : temporary.values()) if (level.getBlockState(t.pos).getBlock() == t.raised.getBlock()) level.setBlock(t.pos, t.before, QUIET);
 		temporary.clear();
 		var blocks = new ArrayList<>(original.entrySet());
 		// From the bottom up, so what stands on something finds it there.
