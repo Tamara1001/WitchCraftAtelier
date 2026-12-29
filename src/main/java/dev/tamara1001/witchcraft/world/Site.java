@@ -35,11 +35,19 @@ public class Site {
 
 	public final ServerLevel level;
 	public final BlockPos origin;
+	/** Notice boards and easels, as pairs of a place and the way they look: whatever grows leaves them in sight. */
+	private final java.util.List<int[]> sights = new java.util.ArrayList<>();
 
 	/** {@code origin} is the ground level at the middle of the valley. */
 	public Site(ServerLevel level, BlockPos origin) {
 		this.level = level;
 		this.origin = origin;
+	}
+
+	/** Whether something that grows at this place, {@code reach} blocks wide, would hide a board or an easel. */
+	public boolean hides(int x, int z, double reach) {
+		for (int[] s : sights) for (int d = 0; d <= 5; d++) if (Math.hypot(x - s[0] - s[2] * d, z - s[1] - s[3] * d) < reach) return true;
+		return false;
 	}
 
 	public BlockPos at(int x, int y, int z) { return origin.offset(x, y, z); }
@@ -110,19 +118,21 @@ public class Site {
 		BlockState state = ModContent.EASEL.defaultBlockState().setValue(EaselBlock.FACING, towardsViewer);
 		put(x, y, z, state);
 		put(x, y + 1, z, Blocks.AIR);
+		sights.add(new int[] {x, z, towardsViewer.getStepX(), towardsViewer.getStepZ()});
 		EaselBlock.hang(level, at(x, y, z), state, style).setGuide(guide);
 	}
 
 	/** A wooden notice board, three blocks wide, with a text that every player reads in their language. */
 	public void board(int x, int y, int z, Direction front, String key) {
 		Direction side = front.getClockWise();
+		sights.add(new int[] {x, z, front.getStepX(), front.getStepZ()});
 		for (int i = -1; i <= 1; i++) {
 			int bx = x + side.getStepX() * i, bz = z + side.getStepZ() * i;
 			if (i != 0) put(bx, y, bz, Blocks.DARK_OAK_FENCE);
 			for (int h = 1; h <= 2; h++) put(bx, y + h, bz, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, side.getAxis()));
 			put(bx, y + 3, bz, Blocks.DARK_OAK_SLAB);
 		}
-		text(point(x + 0.5 + front.getStepX() * 0.52, y + 1.18, z + 0.5 + front.getStepZ() * 0.52), front, Component.translatable("sign.witchcraft." + key), 0.62f, 2.8f, "board." + key);
+		text(point(x + 0.5 + front.getStepX() * 0.52, y + (key.equals("valley") ? 1.42 : 1.62), z + 0.5 + front.getStepZ() * 0.52), front, Component.translatable("sign.witchcraft." + key), 1, 2.9f, "board." + key);
 	}
 
 	/** {@code at} is the middle of the last line, and {@code width} the blocks a line can take. */

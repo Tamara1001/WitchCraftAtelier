@@ -81,7 +81,7 @@ public abstract class Challenge {
 		var s = data.get(id);
 		data.set(id, new ChallengeData.State(s.solved() || merit, site.level.getGameTime(), s.progress()));
 		if (!merit) return;
-		label("sign.witchcraft.solved");
+		label(duration() == Integer.MAX_VALUE ? "sign.witchcraft.open" : "sign.witchcraft.solved");
 		for (var player : site.level.players())
 			if (player.position().distanceTo(site.point(0, 0, 0)) < 140) player.sendOverlayMessage(Component.translatable("challenge.witchcraft." + id));
 		Challenges.onSolved(site, this);

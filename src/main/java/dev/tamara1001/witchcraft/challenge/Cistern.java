@@ -32,8 +32,29 @@ public final class Cistern extends Challenge {
 
 	private void spout(boolean open) { site.change(X, BOTTOM + LAYERS - 1, Z + 3, (open ? Blocks.WATER : Blocks.DARK_PRISMARINE).defaultBlockState()); }
 
+	/** The jet that fills the tank also breaks its glass: it mends itself so the water stays inside. */
+	private void mend() {
+		for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+			if (Math.max(Math.abs(x), Math.abs(z)) != 3) continue;
+			for (int y = BOTTOM; y <= BOTTOM + LAYERS; y++) {
+				if (x == 0 && z == 3 && y == BOTTOM + LAYERS - 1) continue;
+				var wall = (Math.abs(x) == Math.abs(z) || y == BOTTOM + LAYERS || Math.abs(x) == 1 && z == 3 && y == BOTTOM + LAYERS - 1 || x == 0 && z == 3 && y == BOTTOM + LAYERS - 2
+					? Blocks.DARK_PRISMARINE : Blocks.GLASS).defaultBlockState();
+				if (site.get(X + x, y, Z + z) != wall) site.put(X + x, y, Z + z, wall);
+			}
+		}
+	}
+
+	/** Water that got out while the glass was broken. */
+	private void dry() {
+		for (int x = -8; x <= 14; x++) for (int z = -10; z <= 3; z++) for (int y = 1; y <= 3; y++)
+			if (Math.max(Math.abs(x), Math.abs(z)) > 3 && site.get(X + x, y, Z + z).is(Blocks.WATER)) site.put(X + x, y, Z + z, Blocks.AIR);
+	}
+
 	@Override
 	public void arm() {
+		mend();
+		dry();
 		spout(false);
 		for (int i = LAYERS - 1; i >= 0; i--) layer(i, false);
 		lamps(false);
@@ -45,6 +66,7 @@ public final class Cistern extends Challenge {
 		if (running() || !reaches(spell, age, box(X - 3, 1, Z - 3, X + 4, BOTTOM + LAYERS + 2, Z + 4))) return;
 		int before = progress() / PER_LAYER;
 		progress(progress() + 1);
+		if (site.level.getGameTime() % 10 == 0) mend();
 		int now = progress() / PER_LAYER;
 		if (site.level.getGameTime() % 3 == 0) dust(ParticleTypes.SPLASH, X + 0.5, BOTTOM + before + 1, Z + 0.5, 12, 1.2, 0.1);
 		if (now == before) return;
@@ -59,6 +81,7 @@ public final class Cistern extends Challenge {
 
 	@Override
 	protected void run(int age) {
+		if (age % 10 == 0) mend();
 		if (age == 8) {
 			spout(true);
 			lamps(true);

@@ -29,7 +29,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelData;
 
 import java.util.Arrays;
-import java.util.Set;
 
 /** {@code /atelier}: shortcuts to show and test the mod. */
 final class AtelierCommand {
@@ -67,14 +66,14 @@ final class AtelierCommand {
 		int lowest = level.getMinY() + 8;
 		level.getChunk(0, 0);
 		int surface = level.getHeight(Heightmap.Types.OCEAN_FLOOR, 0, 0) - 1;
-		return surface < lowest + 6 ? lowest : surface;
+		return surface < lowest + 14 ? lowest : surface;
 	}
 
 	/** Builds the valley around the middle of the world and takes whoever asked to the tower. */
 	private static int build(CommandContext<CommandSourceStack> context) {
 		var source = context.getSource();
 		source.sendSuccess(() -> Component.translatable("command.witchcraft.building"), true);
-		BlockPos origin = new BlockPos(0, valleyFloor(source.getLevel()), 0);
+		BlockPos origin = dev.tamara1001.witchcraft.challenge.Challenges.origin(source.getLevel(), new BlockPos(0, valleyFloor(source.getLevel()), 0));
 		var player = source.getPlayer();
 		if (player != null) player.teleportTo(0.5, origin.getY() + 60, 0.5);
 		if (player != null) player.getAbilities().flying = player.getAbilities().mayfly;

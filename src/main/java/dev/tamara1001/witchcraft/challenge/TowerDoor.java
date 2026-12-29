@@ -101,13 +101,14 @@ public final class TowerDoor extends Challenge {
 		for (ItemStack tool : tools()) {
 			Item item = tool.getItem();
 			int[] at = PEDESTALS[i++];
-			boolean there = !site.level.getEntitiesOfClass(ItemEntity.class, room(), e -> e.getItem().is(item)).isEmpty();
-			if (there || people.stream().allMatch(p -> p.getInventory().contains(s -> s.is(item)))) continue;
 			var pos = site.point(at[0] + 0.5, floor + 2.15, Zone.TOWER.z + at[1] + 0.5);
+			boolean there = !site.level.getEntitiesOfClass(ItemEntity.class, new AABB(pos, pos).inflate(0.8), e -> e.getItem().is(item)).isEmpty();
+			if (there || people.stream().allMatch(p -> p.getInventory().contains(s -> s.is(item) && (!tool.has(ModContent.GUIDE) || s.has(ModContent.GUIDE))))) continue;
 			var entity = new ItemEntity(site.level, pos.x, pos.y, pos.z, tool, 0, 0, 0);
 			entity.setNoGravity(true);
 			entity.setUnlimitedLifetime();
 			entity.setNoPickUpDelay();
+			entity.setGlowingTag(true);
 			site.level.addFreshEntity(entity);
 		}
 	}

@@ -91,10 +91,22 @@ public final class Challenges {
 
 	/** Everything that waits for a spell, and the wheels. The last step of building the valley. */
 	public static void build(Site site) {
+		sweep(site);
 		for (Challenge c : challenges(site)) c.arm();
 		for (Emblem e : Emblem.values()) e.show(site, false);
 		Cistern.build(site);
 		Windmill.build(site);
+	}
+
+	/** Things that fell while blocks were changing. */
+	private static void sweep(Site site) {
+		for (var thing : site.level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(site.origin).inflate(Terrain.RADIUS))) thing.discard();
+	}
+
+	/** Where the valley of this level already is, so building it again does not pile it on top of itself. */
+	public static BlockPos origin(ServerLevel level, BlockPos otherwise) {
+		BlockPos before = ChallengeData.of(level).origin();
+		return before == null ? otherwise : before;
 	}
 
 	/** While the valley is being built nothing reacts. */
@@ -114,7 +126,7 @@ public final class Challenges {
 		if (valley == null) return;
 		start(level, valley.site.origin);
 		Site site = valley.site;
-		for (var tool : level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(site.origin).inflate(Terrain.RADIUS))) tool.discard();
+		sweep(site);
 		for (Challenge c : challenges(site)) {
 			c.arm();
 			for (var text : level.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class, new net.minecraft.world.phys.AABB(site.origin).inflate(100), t -> t.entityTags().contains("board." + c.id)))

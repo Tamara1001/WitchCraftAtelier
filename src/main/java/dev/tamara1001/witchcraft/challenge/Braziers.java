@@ -31,6 +31,7 @@ public final class Braziers extends Challenge {
 		}
 		for (int ring = 0; ring < 4; ring++) ring(ring, false);
 		top(false);
+		for (int x = -14; x <= 14; x++) for (int z = -20; z <= 6; z++) for (int y = 1; y <= 5; y++) if (site.get(X + x, y, Z + z).is(Blocks.FIRE)) site.put(X + x, y, Z + z, Blocks.AIR);
 	}
 
 	private void bowl(int i, boolean lit) { site.put(BOWLS[i][0], 3, BOWLS[i][1], Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, lit)); }

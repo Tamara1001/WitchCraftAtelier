@@ -139,7 +139,7 @@ public final class ValleyBuilder {
 		for (int i = 0; i < tries; i++) {
 			double a = random.nextDouble() * Math.PI * 2, r = 18 + Math.sqrt(random.nextDouble()) * 43;
 			int x = (int) (Math.cos(a) * r), z = (int) (Math.sin(a) * r);
-			if (!Terrain.free(x, z, 3) || !roomy(x, z)) continue;
+			if (!Terrain.free(x, z, 3) || site.hides(x, z, 5) || !roomy(x, z)) continue;
 			// Pines at the foot of the cliffs, leafy trees towards the middle.
 			if (r > 44 || random.nextInt(3) == 0) pine(x, z, 9 + random.nextInt(8));
 			else if (Zone.PLAZA.from(x, z) < 24 && random.nextInt(2) == 0 || Zone.MEADOW.from(x, z) < 20) round(x, z, Blocks.CHERRY_LOG, Blocks.CHERRY_LEAVES, 5 + random.nextInt(2), 3.4);
@@ -238,7 +238,7 @@ public final class ValleyBuilder {
 		Block[] tall = {Blocks.TALL_GRASS, Blocks.LARGE_FERN, Blocks.TALL_GRASS, Blocks.ROSE_BUSH, Blocks.PEONY, Blocks.LILAC};
 		for (int i = 0; i < tries; i++) {
 			int x = random.nextInt(134) - 67, z = random.nextInt(134) - 67, h = Terrain.ground(x, z);
-			if (!site.get(x, h, z).is(Blocks.GRASS_BLOCK) || !site.get(x, h + 1, z).isAir()) continue;
+			if (!site.get(x, h, z).is(Blocks.GRASS_BLOCK) || !site.get(x, h + 1, z).isAir() || site.hides(x, z, 1.6)) continue;
 			boolean shade = !site.get(x, h + 4, z).isAir() || !site.get(x, h + 6, z).isAir(), meadow = Zone.MEADOW.from(x, z) < 17 || Zone.PLAZA.from(x, z) < 14;
 			double patch = Terrain.noise(x * 2.3 + 40, z * 2.3);
 			int n = random.nextInt(100);

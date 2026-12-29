@@ -157,7 +157,7 @@ final class TowerBuilder {
 			site.put(p[0], y + 4, CZ + p[1], Blocks.IRON_CHAIN);
 			site.put(p[0], y + 3, CZ + p[1], Site.hanging(Blocks.LANTERN));
 		}
-		site.text(site.point(0.5, b + 5.12, wall - 1 - 0.03), Direction.NORTH, Component.translatable("sign.witchcraft.tower"), 0.8f, 4.9f, "board.tower");
+		site.text(site.point(0.5, b + 5.06, wall - 1 - 0.03), Direction.NORTH, Component.translatable("sign.witchcraft.tower"), 1.1f, 4.9f, "board.tower");
 		// Shelves and tables stay against the walls.
 		for (int z = 2; z <= 4; z++) for (int h = 0; h < 4; h++) site.put(z == 4 ? 5 : 6, y + h, CZ + z, Blocks.BOOKSHELF);
 		site.put(6, y, CZ, Blocks.CARTOGRAPHY_TABLE);

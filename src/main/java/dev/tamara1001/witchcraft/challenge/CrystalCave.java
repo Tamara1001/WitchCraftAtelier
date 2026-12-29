@@ -45,7 +45,7 @@ public final class CrystalCave extends Challenge {
 		for (int y = 3; y < 13; y++) {
 			var state = site.get(x, y, z);
 			if (state.isAir() || state.is(Blocks.LIGHT) || state.is(Blocks.POINTED_DRIPSTONE) || state.is(Blocks.TINTED_GLASS)) continue;
-			for (Block light : LIGHTS) if (state.is(light) && y < 6) return;
+			if (y < 6) return;
 			site.put(x, y, z, lit ? LIGHTS[i % 3 == 0 ? 1 : 2] : Blocks.SMOOTH_BASALT);
 			return;
 		}
@@ -68,7 +68,7 @@ public final class CrystalCave extends Challenge {
 			AABB box = new AABB(site.point(x, 1, z), site.point(x + 1, tall + 1, z + 1));
 			// A light that floats reaches further than a beam, but not through the walls of the cave.
 			boolean lit = spell.form() == Spell.Form.HOLD || spell.form() == Spell.Form.ORB
-				? age > 12 && box.distanceToSqr(spell.form() == Spell.Form.HOLD ? spell.orbCenter() : spell.orbAt(age)) < 7.5 * 7.5 : reaches(spell, age, box);
+				? age > 12 && box.distanceToSqr(spell.form() == Spell.Form.HOLD ? spell.orbCenter() : spell.orbAt(age)) < 11 * 11 : reaches(spell, age, box);
 			if (!lit) continue;
 			last = now;
 			progress(progress() | 1 << i);
