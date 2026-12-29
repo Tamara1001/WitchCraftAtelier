@@ -498,6 +498,7 @@ final class SpellRun {
 	private Vec3 scatter(double k) { return new Vec3(random.nextGaussian() * k * 0.6, random.nextGaussian() * k * 0.6, random.nextGaussian() * k * 0.6); }
 
 	private void impact(Vec3 at, float power) {
+		dev.tamara1001.witchcraft.mob.Brushbuddy.onImpact(level, at, power);
 		for (var player : PlayerLookup.around(level, at, 96)) ServerPlayNetworking.send(player, new ImpactPayload(spell.element(), at, power));
 		sound(at, switch (spell.element()) {
 			case FIRE -> SoundEvents.GENERIC_EXPLODE.value();

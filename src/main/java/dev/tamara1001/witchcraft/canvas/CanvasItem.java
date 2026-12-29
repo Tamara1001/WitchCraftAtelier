@@ -55,8 +55,7 @@ public class CanvasItem extends Item {
 
 	private static CanvasEntity place(ServerLevel level, CanvasStyle style, ItemStack stack, Player player, Vec3 at, float pitch, float yaw, boolean flipped) {
 		CanvasEntity canvas = CanvasEntity.create(level, style, at, pitch, yaw, 0, flipped);
-		canvas.setPages(stack.getOrDefault(ModContent.CANVAS_INK, CanvasInk.BLANK));
-		canvas.setGuide(stack.getOrDefault(ModContent.GUIDE, ""));
+		canvas.readItem(stack);
 		level.addFreshEntity(canvas);
 		stack.consume(1, player);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.1f);

@@ -87,6 +87,8 @@ public record Spell(int canvas, long seed, Element element, Form form, Vec3 orig
 
 	private static long count(SpellPlan plan, String sign) { return plan.signs.stream().filter(s -> s.id.equals(sign)).count(); }
 
+	public net.minecraft.world.phys.AABB canvasBox() { return net.minecraft.world.phys.AABB.ofSize(origin, 1, 1, 1); }
+
 	/** How far the magic has got after {@code age} ticks. */
 	public double front(float age) { return Math.min(reach, age * speed); }
 

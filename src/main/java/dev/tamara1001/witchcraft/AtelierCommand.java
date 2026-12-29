@@ -11,15 +11,19 @@ import dev.tamara1001.witchcraft.seal.SpellBook;
 import dev.tamara1001.witchcraft.spell.Spells;
 import dev.tamara1001.witchcraft.world.AtelierData;
 import dev.tamara1001.witchcraft.world.DebrisEntity;
+import dev.tamara1001.witchcraft.world.ValleyBuilder;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.storage.LevelData;
 
 import java.util.Arrays;
+import java.util.Set;
 
 /** {@code /atelier}: shortcuts to show and test the mod. */
 final class AtelierCommand {
@@ -37,6 +41,7 @@ final class AtelierCommand {
 						.suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(CanvasStyle.values()).map(s -> s.id), b))
 						.executes(c -> cast(c, style(StringArgumentType.getString(c, "canvas")))))))
 				.then(Commands.literal("reset").executes(AtelierCommand::reset))
+				.then(Commands.literal("build").executes(AtelierCommand::build))
 				.then(Commands.literal("record").executes(c -> {
 					AtelierData.of(c.getSource().getLevel()).startRecording();
 					return 1;
@@ -45,6 +50,23 @@ final class AtelierCommand {
 
 	private static CanvasStyle style(String id) {
 		return Arrays.stream(CanvasStyle.values()).filter(s -> s.id.equals(id)).findFirst().orElse(CanvasStyle.LARGE);
+	}
+
+	/** Builds the valley around the middle of the world and takes whoever asked to the tower. */
+	private static int build(CommandContext<CommandSourceStack> context) {
+		var source = context.getSource();
+		source.sendSuccess(() -> Component.translatable("command.witchcraft.building"), true);
+		BlockPos origin = new BlockPos(0, source.getLevel().getMinY() + 8, 0);
+		var player = source.getPlayer();
+		if (player != null) player.teleportTo(0.5, origin.getY() + 60, 0.5);
+		if (player != null) player.getAbilities().flying = player.getAbilities().mayfly;
+		if (player != null) player.onUpdateAbilities();
+		ValleyBuilder.start(source.getLevel(), origin, level -> {
+			level.setRespawnData(LevelData.RespawnData.of(level.dimension(), origin.offset(0, 2, 22), 180, 0));
+			if (player != null) player.teleportTo(level, 0.5, origin.getY() + 2, 22.5, Set.of(), 180, 0, true);
+			source.sendSuccess(() -> Component.translatable("command.witchcraft.built"), true);
+		});
+		return 1;
 	}
 
 	/** Ends the spells and puts the world back as it was when the recording started. */

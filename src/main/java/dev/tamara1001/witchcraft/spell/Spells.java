@@ -1,5 +1,6 @@
 package dev.tamara1001.witchcraft.spell;
 
+import dev.tamara1001.witchcraft.mob.Brushbuddy;
 import dev.tamara1001.witchcraft.net.ClearPayload;
 import dev.tamara1001.witchcraft.net.SpellPayload;
 import dev.tamara1001.witchcraft.world.AtelierData;
@@ -33,6 +34,7 @@ public final class Spells {
 
 	public static void cast(ServerLevel level, Spell spell) {
 		RUNNING.computeIfAbsent(level, l -> new ArrayList<>()).add(new SpellRun(level, spell));
+		Brushbuddy.onSpell(level, spell);
 		for (var player : PlayerLookup.around(level, spell.origin(), 160)) ServerPlayNetworking.send(player, new SpellPayload(spell));
 	}
 

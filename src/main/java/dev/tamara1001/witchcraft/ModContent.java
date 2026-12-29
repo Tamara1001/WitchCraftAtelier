@@ -1,11 +1,14 @@
 package dev.tamara1001.witchcraft;
 
+import dev.tamara1001.witchcraft.block.EaselBlock;
 import dev.tamara1001.witchcraft.canvas.CanvasEntity;
 import dev.tamara1001.witchcraft.canvas.CanvasInk;
 import dev.tamara1001.witchcraft.canvas.CanvasItem;
 import dev.tamara1001.witchcraft.canvas.CanvasStyle;
+import dev.tamara1001.witchcraft.mob.Brushbuddy;
 import dev.tamara1001.witchcraft.world.DebrisEntity;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.core.Registry;
@@ -19,8 +22,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -40,6 +47,14 @@ public final class ModContent {
 	public static final EntityType<DebrisEntity> DEBRIS = entity("debris",
 		EntityType.Builder.<DebrisEntity>of(DebrisEntity::new, MobCategory.MISC).sized(0.7f, 0.7f).clientTrackingRange(8).updateInterval(10).fireImmune().noSummon());
 
+	public static final EntityType<Brushbuddy> BRUSHBUDDY = entity("brushbuddy",
+		EntityType.Builder.<Brushbuddy>of(Brushbuddy::new, MobCategory.CREATURE).sized(0.6f, 0.55f).eyeHeight(0.4f).clientTrackingRange(8));
+
+	/** Only spells and survival players can't break it: it has to be there after any experiment. */
+	public static final EaselBlock EASEL = easel();
+	public static final Item EASEL_ITEM = item("easel", p -> new BlockItem(EASEL, p), new Item.Properties().useBlockDescriptionPrefix());
+	public static final Item BRUSHBUDDY_EGG = item("brushbuddy_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(BRUSHBUDDY));
+
 	/** Only gives the spell sprites a place in the particle atlas; the effects create the particles themselves. */
 	public static final SimpleParticleType SPELL_PARTICLE = Registry.register(BuiltInRegistries.PARTICLE_TYPE, WitchCraft.id("spell"), FabricParticleTypes.simple());
 
@@ -53,12 +68,22 @@ public final class ModContent {
 	private ModContent() {}
 
 	static void register() {
+		FabricDefaultAttributeRegistry.register(BRUSHBUDDY, Brushbuddy.attributes());
 		FabricEntityDataRegistry.register(WitchCraft.id("ink"), CanvasEntity.INK_SERIALIZER);
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, WitchCraft.id("atelier"), FabricCreativeModeTab.builder()
 			.title(Component.translatable("itemGroup.witchcraft.atelier"))
 			.icon(() -> new ItemStack(CANVAS_ITEMS.get(CanvasStyle.SHEET)))
-			.displayItems((parameters, out) -> CANVAS_ITEMS.values().forEach(out::accept))
+			.displayItems((parameters, out) -> {
+				CANVAS_ITEMS.values().forEach(out::accept);
+				out.accept(EASEL_ITEM);
+				out.accept(BRUSHBUDDY_EGG);
+			})
 			.build());
+	}
+
+	private static EaselBlock easel() {
+		var key = ResourceKey.create(Registries.BLOCK, WitchCraft.id("easel"));
+		return Registry.register(BuiltInRegistries.BLOCK, key, new EaselBlock(BlockBehaviour.Properties.of().setId(key).strength(-1, 3600000).sound(SoundType.WOOD).noOcclusion()));
 	}
 
 	private static <T extends Item> T item(String name, Function<Item.Properties, T> factory, Item.Properties properties) {

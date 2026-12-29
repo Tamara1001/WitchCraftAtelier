@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "witchcraft:block/easel"
+    },
+    "facing=east": {
+      "model": "witchcraft:block/easel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "witchcraft:block/easel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "witchcraft:block/easel",
+      "y": 270
+    }
+  }
+}

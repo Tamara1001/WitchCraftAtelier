@@ -226,6 +226,78 @@ for cx, cy, sx, sy in ((3, 3, 1, 1), (336, 3, -1, 1), (3, 206, 1, -1), (336, 206
     d.polygon([(cx, cy), (cx + 12 * sx, cy), (cx, cy + 12 * sy)], (217, 166, 74, 255), (138, 90, 40, 255))
 save(book, "gui/grimoire")
 
+# ------------------------------------------------------------------ Brushbuddy: white fur, ink on the tail
+
+FUR = [(214, 208, 206), (232, 228, 224), (246, 243, 238), (255, 254, 250)]
+skin = Image.new("RGBA", (48, 40))
+for y in range(40):
+    for x in range(48):
+        skin.putpixel((x, y), FUR[1 + (rng.random() < .75) + (rng.random() < .3)] + (255,))
+
+
+def shade(x, y, w, h, tone):
+    for py in range(y, y + h):
+        for px in range(x, x + w):
+            if rng.random() < .8:
+                skin.putpixel((px, py), tone + (255,))
+
+
+# Undersides are a bit darker: each box keeps its bottom face to the right of the top one.
+shade(13, 0, 7, 6, FUR[0])
+shade(11, 13, 6, 5, FUR[0])
+face = (6, 6)
+for ex in (1, 5):
+    skin.putpixel((face[0] + ex, face[1] + 3), (43, 34, 51, 255))
+    skin.putpixel((face[0] + ex, face[1] + 2), (43, 34, 51, 255))
+for bx in (0, 6):
+    skin.putpixel((face[0] + bx, face[1] + 4), (244, 190, 186, 255))
+skin.putpixel((face[0] + 3, face[1] + 4), (212, 138, 138, 255))
+for y in range(13, 17):
+    for x in range(22, 30):
+        skin.putpixel((x, y), (222, 190, 178, 255))
+for y in range(24, 33):
+    for x in range(18, 32):
+        skin.putpixel((x, y), rng.choice([(43, 34, 51), (43, 34, 51), (66, 52, 82)]) + (255,))
+save(skin, "entity/brushbuddy")
+egg = Image.new("RGBA", (16, 16))
+d = ImageDraw.Draw(egg)
+d.ellipse((2, 5, 6, 11), FUR[2] + (255,), OUTLINE + (255,))
+d.rounded_rectangle((3, 5, 11, 11), 2, FUR[2] + (255,), OUTLINE + (255,))
+d.rectangle((4, 6, 10, 9), FUR[2] + (255,))
+d.polygon([(11, 6), (15, 3), (13, 9)], (66, 52, 82, 255), OUTLINE + (255,))
+for q in ((4, 7), (6, 7)):
+    egg.putpixel(q, OUTLINE + (255,))
+for q in ((4, 12), (5, 12), (9, 12), (10, 12)):
+    egg.putpixel(q, OUTLINE + (255,))
+save(egg, "item/brushbuddy_spawn_egg")
+
+# ------------------------------------------------------------------ the easel, two blocks tall
+
+wood = Image.new("RGBA", (16, 16))
+for y in range(16):
+    for x in range(16):
+        k = (x * 5 + (y // 5)) % 4 + (rng.random() < .15)
+        wood.putpixel((x, y), [(107, 70, 44), (122, 82, 52), (134, 91, 58), (117, 77, 48), (92, 58, 38)][k] + (255,))
+save(wood, "block/easel")
+
+
+def beam(a, b, angle=None):
+    faces = {f: {"uv": [0, 0, 4, 16] if f not in ("up", "down") else [0, 0, 2, 2], "texture": "#wood"} for f in ("north", "south", "east", "west", "up", "down")}
+    out = {"from": a, "to": b, "faces": faces}
+    if angle:
+        out["rotation"] = {"origin": [8, 14, 9], "axis": "x", "angle": angle}
+    return out
+
+
+# Faces north: the drawer stands there.
+write("models/block/easel.json", {"parent": "minecraft:block/block", "textures": {"wood": "witchcraft:block/easel", "particle": "witchcraft:block/easel"}, "elements": [
+    beam([1, 0, 8], [3, 32, 10], -7.5), beam([13, 0, 8], [15, 32, 10], -7.5), beam([1, 11, 6], [15, 13, 10], -7.5), beam([3, 28, 8.2], [13, 30, 9.8], -7.5), beam([7, 0, 11], [9, 30, 13], 15)],
+    "display": {"gui": {"rotation": [20, 215, 0], "translation": [0, -3, 0], "scale": [0.45] * 3}, "thirdperson_righthand": {"scale": [0.35] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.35] * 3}, "ground": {"scale": [0.3] * 3}}})
+write("blockstates/easel.json", {"variants": {f"facing={f}": {"model": "witchcraft:block/easel", **({"y": y} if y else {})} for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
+write("items/easel.json", {"model": {"type": "minecraft:model", "model": "witchcraft:block/easel"}})
+write("items/brushbuddy_spawn_egg.json", {"model": {"type": "minecraft:model", "model": "witchcraft:item/brushbuddy_spawn_egg"}})
+write("models/item/brushbuddy_spawn_egg.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "witchcraft:item/brushbuddy_spawn_egg"}})
+
 # ------------------------------------------------------------------ icon of the mod: a closed seal on paper
 
 im = paper(64, 64, 1.5)

@@ -11,6 +11,7 @@ import dev.tamara1001.witchcraft.client.draw.DrawScreen;
 import dev.tamara1001.witchcraft.client.fx.DebrisRenderer;
 import dev.tamara1001.witchcraft.client.fx.SpellEffects;
 import dev.tamara1001.witchcraft.client.grimoire.GrimoireScreen;
+import dev.tamara1001.witchcraft.client.mob.BrushbuddyRenderer;
 import dev.tamara1001.witchcraft.net.ActionPayload;
 import dev.tamara1001.witchcraft.net.ClearPayload;
 import dev.tamara1001.witchcraft.net.ImpactPayload;
@@ -23,6 +24,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -38,6 +40,8 @@ public final class WitchCraftClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		EntityRendererRegistry.register(ModContent.CANVAS, CanvasRenderer::new);
 		EntityRendererRegistry.register(ModContent.DEBRIS, DebrisRenderer::new);
+		EntityRendererRegistry.register(ModContent.BRUSHBUDDY, BrushbuddyRenderer::new);
+		ModelLayerRegistry.registerModelLayer(BrushbuddyRenderer.LAYER, BrushbuddyRenderer::layer);
 		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> { if (entity instanceof CanvasEntity) CanvasTextures.release(entity.getId()); });
 		SpellEffects.register();
 

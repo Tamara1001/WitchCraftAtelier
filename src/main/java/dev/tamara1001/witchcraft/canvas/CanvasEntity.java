@@ -170,6 +170,12 @@ public class CanvasEntity extends Entity {
 		playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1f, 1f);
 	}
 
+	/** Takes the drawings and the guide a sheet had in the inventory. The opposite of {@link #asItem}. */
+	public void readItem(ItemStack stack) {
+		setPages(stack.getOrDefault(ModContent.CANVAS_INK, CanvasInk.BLANK));
+		setGuide(stack.getOrDefault(ModContent.GUIDE, ""));
+	}
+
 	public ItemStack asItem() {
 		var stack = new ItemStack(ModContent.CANVAS_ITEMS.get(style()));
 		if (!pages.isBlank()) stack.set(ModContent.CANVAS_INK, pages);
