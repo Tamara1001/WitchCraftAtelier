@@ -62,7 +62,7 @@ def clay(x, y, w, h):
     return tone(CREAM, .93 if k < .14 else 1.035 if k > .84 else noise(.012))
 
 
-def belly(x, y, w, h):
+def back(x, y, w, h):
     return tone(CREAM, .92 * noise(.02))
 
 
@@ -70,7 +70,7 @@ for box in ((0, 0, 8, 5, 4), (24, 0, 5, 8, 4), (42, 0, 7, 7, 4), (64, 0, 8, 5, 4
             (0, 12, 8, 8, 5), (26, 12, 5, 8, 8), (52, 12, 7, 8, 7), (80, 12, 6, 1, 4), (100, 12, 4, 1, 6), (120, 12, 2, 5, 2)):
     for name, rect in faces(*box).items():
         # The game lights the upper faces more: a darker top hides the steps between the boxes.
-        fill(skin, rect, belly if name in ("bottom", "top") and box[1] == 0 else clay)
+        fill(skin, rect, back if name == "top" and box[1] == 0 else clay)
 for rect in ((80, 20, 6, 4),):
     fill(skin, rect, lambda x, y, w, h: tone((62, 48, 46), noise(.12)))
 fill(skin, (88, 20, 8, 4), lambda x, y, w, h: GOLD[3] if (x + y) % 3 == 0 else GOLD[2])
