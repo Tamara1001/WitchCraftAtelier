@@ -8,6 +8,7 @@ import dev.tamara1001.witchcraft.canvas.CanvasStyle;
 import dev.tamara1001.witchcraft.canvas.Pen;
 import dev.tamara1001.witchcraft.canvas.PenItem;
 import dev.tamara1001.witchcraft.mob.Brushbuddy;
+import dev.tamara1001.witchcraft.outfit.Outfit;
 import dev.tamara1001.witchcraft.world.DebrisEntity;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -50,7 +51,7 @@ public final class ModContent {
 		EntityType.Builder.<DebrisEntity>of(DebrisEntity::new, MobCategory.MISC).sized(0.7f, 0.7f).clientTrackingRange(8).updateInterval(10).fireImmune().noSummon());
 
 	public static final EntityType<Brushbuddy> BRUSHBUDDY = entity("brushbuddy",
-		EntityType.Builder.<Brushbuddy>of(Brushbuddy::new, MobCategory.CREATURE).sized(0.6f, 0.55f).eyeHeight(0.4f).clientTrackingRange(8));
+		EntityType.Builder.<Brushbuddy>of(Brushbuddy::new, MobCategory.CREATURE).sized(0.6f, 0.9f).eyeHeight(0.75f).clientTrackingRange(8));
 
 	/** Only spells and survival players can't break it: it has to be there after any experiment. */
 	public static final EaselBlock EASEL = easel();
@@ -76,6 +77,7 @@ public final class ModContent {
 	private ModContent() {}
 
 	static void register() {
+		Outfit.register();
 		FabricDefaultAttributeRegistry.register(BRUSHBUDDY, Brushbuddy.attributes());
 		FabricEntityDataRegistry.register(WitchCraft.id("ink"), CanvasEntity.INK_SERIALIZER);
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, WitchCraft.id("atelier"), FabricCreativeModeTab.builder()
@@ -86,6 +88,7 @@ public final class ModContent {
 				CANVAS_ITEMS.values().forEach(out::accept);
 				out.accept(EASEL_ITEM);
 				out.accept(BRUSHBUDDY_EGG);
+				Outfit.showIn(out);
 			})
 			.build());
 	}

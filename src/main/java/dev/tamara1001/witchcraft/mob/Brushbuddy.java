@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Comparator;
 
 /**
- * A small brush-tailed companion that lives next to whoever draws. It has one mood at a time and everything around
+ * A small brush-worm with a wizard hat that lives next to whoever draws. It has one mood at a time and everything around
  * can change it: a spell nearby, an explosion, the wind lifting it, water, a fresh canvas or a caress.
  */
 public class Brushbuddy extends PathfinderMob {
@@ -34,6 +34,8 @@ public class Brushbuddy extends PathfinderMob {
 	private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(Brushbuddy.class, EntityDataSerializers.INT);
 	private static final double FOLLOW_START = 5, FOLLOW_STOP = 2.4, CATCH_UP = 11, TELEPORT = 24;
 
+	/** Only moves on the client. */
+	public final BuddyPose pose = new BuddyPose();
 	/** Ticks left of a mood that ends by itself. */
 	private int left;
 	private int offGround;
@@ -53,6 +55,12 @@ public class Brushbuddy extends PathfinderMob {
 	protected void defineSynchedData(SynchedEntityData.Builder data) {
 		super.defineSynchedData(data);
 		data.define(MOOD, 0);
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (level().isClientSide()) pose.tick(this);
 	}
 
 	public Mood mood() { return MOODS[entityData.get(MOOD)]; }
@@ -104,7 +112,7 @@ public class Brushbuddy extends PathfinderMob {
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		if (level() instanceof ServerLevel level) {
 			mood(Mood.CELEBRATE, 34);
-			level.sendParticles(ParticleTypes.HEART, getX(), getY() + 0.7, getZ(), 4, 0.25, 0.15, 0.25, 0);
+			level.sendParticles(ParticleTypes.HEART, getX(), getY() + 1.2, getZ(), 4, 0.25, 0.15, 0.25, 0);
 			playSound(SoundEvents.ALLAY_AMBIENT_WITH_ITEM, 0.8f, 1.8f);
 		}
 		return InteractionResult.SUCCESS;
@@ -135,7 +143,7 @@ public class Brushbuddy extends PathfinderMob {
 			case CELEBRATE -> {
 				if (left % 12 == 10 && onGround()) {
 					setDeltaMovement(getDeltaMovement().add(0, 0.34, 0));
-					level.sendParticles(ParticleTypes.NOTE, getX(), getY() + 0.8, getZ(), 1, 0.2, 0.1, 0.2, 1);
+					level.sendParticles(ParticleTypes.NOTE, getX(), getY() + 1.4, getZ(), 1, 0.2, 0.1, 0.2, 1);
 				}
 				offGround = 0;
 				if (left == 0) mood(Mood.IDLE, 0);

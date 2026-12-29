@@ -248,5 +248,7 @@
   "message.witchcraft.need_pen": "Necesitás una pluma para dibujar",
   "message.witchcraft.missing_pen": "No tenés esa pluma",
   "message.witchcraft.floating": "El lienzo queda flotando",
-  "screen.witchcraft.hold_float": "Mantené [E] para dejarlo flotando"
+  "screen.witchcraft.hold_float": "Mantené [E] para dejarlo flotando",
+  "item.witchcraft.apprentice_hat": "Sombrero de aprendiz",
+  "item.witchcraft.apprentice_robe": "Túnica de aprendiz"
 }

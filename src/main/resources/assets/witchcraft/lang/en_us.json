@@ -248,5 +248,7 @@
   "message.witchcraft.need_pen": "You need a pen to draw",
   "message.witchcraft.missing_pen": "You don't have that pen",
   "message.witchcraft.floating": "The canvas stays afloat",
-  "screen.witchcraft.hold_float": "Hold [E] to leave it floating"
+  "screen.witchcraft.hold_float": "Hold [E] to leave it floating",
+  "item.witchcraft.apprentice_hat": "Apprentice Hat",
+  "item.witchcraft.apprentice_robe": "Apprentice Robe"
 }

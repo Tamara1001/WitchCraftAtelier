@@ -7,6 +7,7 @@ import dev.tamara1001.witchcraft.canvas.CanvasEntity;
 import dev.tamara1001.witchcraft.canvas.CanvasInk;
 import dev.tamara1001.witchcraft.canvas.CanvasStyle;
 import dev.tamara1001.witchcraft.canvas.Pen;
+import dev.tamara1001.witchcraft.outfit.Outfit;
 import dev.tamara1001.witchcraft.seal.SpellBook;
 import dev.tamara1001.witchcraft.spell.Spells;
 import dev.tamara1001.witchcraft.world.AtelierData;
@@ -84,6 +85,7 @@ final class AtelierCommand {
 		ValleyBuilder.start(source.getLevel(), origin, level -> {
 			level.setRespawnData(LevelData.RespawnData.of(level.dimension(), origin.offset(0, 2, 22), 180, 0));
 			if (player != null && player.getInventory().isEmpty()) kit(player);
+			if (player != null) Outfit.dress(player);
 			if (player != null) player.teleportTo(level, 0.5, origin.getY() + 2, 22.5, Set.of(), 180, 0, true);
 			source.sendSuccess(() -> Component.translatable("command.witchcraft.built"), true);
 		});
@@ -97,6 +99,7 @@ final class AtelierCommand {
 		ModContent.CANVAS_ITEMS.values().stream().filter(i -> i.style != CanvasStyle.SHEET).forEach(item -> player.addItem(new ItemStack(item, 16)));
 		player.addItem(new ItemStack(ModContent.EASEL_ITEM, 4));
 		player.addItem(new ItemStack(ModContent.BRUSHBUDDY_EGG));
+		Outfit.dress(player);
 	}
 
 	/** Ends the spells and puts the world back as it was when the recording started. */

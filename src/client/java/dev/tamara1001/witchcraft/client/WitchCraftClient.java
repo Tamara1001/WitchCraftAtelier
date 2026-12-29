@@ -16,6 +16,7 @@ import dev.tamara1001.witchcraft.client.fx.SpellParticle;
 import dev.tamara1001.witchcraft.client.fx.WaterSurface;
 import dev.tamara1001.witchcraft.client.grimoire.GrimoireScreen;
 import dev.tamara1001.witchcraft.client.mob.BrushbuddyRenderer;
+import dev.tamara1001.witchcraft.client.outfit.OutfitRenderer;
 import dev.tamara1001.witchcraft.net.ActionPayload;
 import dev.tamara1001.witchcraft.net.ClearPayload;
 import dev.tamara1001.witchcraft.net.ImpactPayload;
@@ -49,6 +50,7 @@ public final class WitchCraftClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModContent.BRUSHBUDDY, BrushbuddyRenderer::new);
 		ModelLayerRegistry.registerModelLayer(BrushbuddyRenderer.LAYER, BrushbuddyRenderer::layer);
 		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> { if (entity instanceof CanvasEntity) CanvasTextures.release(entity.getId()); });
+		OutfitRenderer.register();
 		SpellEffects.register();
 		FloatKey.register();
 
