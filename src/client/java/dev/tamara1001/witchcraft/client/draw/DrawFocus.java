@@ -24,6 +24,9 @@ public final class DrawFocus {
 	private static double progress;
 	private static long lastFrame;
 	private static float distance;
+	/** Where the pen is over the paper, or null, and how far from it: 0 while it draws. */
+	static Vec2 pen;
+	static float penLift = 1;
 
 	private DrawFocus() {}
 
@@ -38,7 +41,12 @@ public final class DrawFocus {
 		distance = (float) Math.max(style.height, style.width * 0.7) / 2 / (float) fov / 0.72f;
 	}
 
-	static void close() { open = false; }
+	static void close() {
+		open = false;
+		pen = null;
+	}
+
+	static boolean drawingOn(CanvasEntity entity) { return open && entity == canvas; }
 
 	/** True while the camera is away from the player's head. */
 	public static boolean active() { return canvas != null && progress > 0.001; }

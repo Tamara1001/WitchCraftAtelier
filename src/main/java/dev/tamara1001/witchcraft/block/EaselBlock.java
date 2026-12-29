@@ -5,6 +5,7 @@ import dev.tamara1001.witchcraft.canvas.CanvasEntity;
 import dev.tamara1001.witchcraft.canvas.CanvasInk;
 import dev.tamara1001.witchcraft.canvas.CanvasItem;
 import dev.tamara1001.witchcraft.canvas.CanvasStyle;
+import dev.tamara1001.witchcraft.canvas.PenItem;
 import dev.tamara1001.witchcraft.net.OpenDrawPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -50,23 +51,29 @@ public class EaselBlock extends HorizontalDirectionalBlock {
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		if (!(stack.getItem() instanceof CanvasItem item) || !level.getEntitiesOfClass(CanvasEntity.class, new AABB(pos).expandTowards(0, 1, 0)).isEmpty())
+		if (!(stack.getItem() instanceof CanvasItem) || !level.getEntitiesOfClass(CanvasEntity.class, new AABB(pos).expandTowards(0, 1, 0)).isEmpty())
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
-		if (level instanceof ServerLevel server) {
-			var canvas = hang(server, pos, state, item.style);
-			canvas.readItem(stack);
-			stack.consume(1, player);
-		}
+		if (level instanceof ServerLevel server) hang(server, pos, state, stack, player);
 		return InteractionResult.SUCCESS;
 	}
 
-	/** An empty hand on the easel draws on whatever it holds. */
+	/** Anything else on the easel draws on what it holds, or hangs the sheet of the other hand. */
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		var canvases = level.getEntitiesOfClass(CanvasEntity.class, new AABB(pos).expandTowards(0, 1, 0));
-		if (canvases.isEmpty()) return InteractionResult.PASS;
-		if (player instanceof ServerPlayer artist) ServerPlayNetworking.send(artist, new OpenDrawPayload(canvases.getFirst().getId()));
+		if (canvases.isEmpty()) {
+			ItemStack sheet = CanvasItem.inHands(player);
+			if (sheet.isEmpty()) return InteractionResult.PASS;
+			if (level instanceof ServerLevel server) hang(server, pos, state, sheet, player);
+			return InteractionResult.SUCCESS;
+		}
+		if (player instanceof ServerPlayer artist && PenItem.ready(artist)) ServerPlayNetworking.send(artist, new OpenDrawPayload(canvases.getFirst().getId()));
 		return InteractionResult.SUCCESS;
+	}
+
+	private static void hang(ServerLevel level, BlockPos pos, BlockState state, ItemStack sheet, Player player) {
+		hang(level, pos, state, ((CanvasItem) sheet.getItem()).style).readItem(sheet);
+		sheet.consume(1, player);
 	}
 
 	/** Puts a canvas on the easel, slightly leaning back. */

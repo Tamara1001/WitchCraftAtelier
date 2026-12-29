@@ -2,13 +2,17 @@ package dev.tamara1001.witchcraft.client.draw;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.tamara1001.witchcraft.WitchCraft;
+import dev.tamara1001.witchcraft.ModContent;
 import dev.tamara1001.witchcraft.canvas.CanvasEntity;
+import dev.tamara1001.witchcraft.canvas.CanvasInk;
+import dev.tamara1001.witchcraft.canvas.CanvasItem;
 import dev.tamara1001.witchcraft.canvas.CanvasStyle;
 import dev.tamara1001.witchcraft.canvas.Ink;
 import dev.tamara1001.witchcraft.client.grimoire.SpellGuides;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
 import java.io.IOException;
 import java.util.EnumMap;
@@ -32,8 +36,9 @@ public final class CanvasTextures {
 
 		private Entry(int id, CanvasStyle style) {
 			this.style = style;
-			sheet = WitchCraft.id("canvas/" + id);
-			mask = WitchCraft.id("canvas_mask/" + id);
+			String name = id < 0 ? "hand" + -id : "" + id;
+			sheet = WitchCraft.id("canvas/" + name);
+			mask = WitchCraft.id("canvas_mask/" + name);
 			sheetTexture = new DynamicTexture(sheet.toString(), style.pixelWidth(), style.pixelHeight(), false);
 			maskTexture = new DynamicTexture(mask.toString(), style.pixelWidth(), style.pixelHeight(), true);
 			var manager = Minecraft.getInstance().getTextureManager();
@@ -57,13 +62,21 @@ public final class CanvasTextures {
 		}
 	}
 
-	public static Entry of(CanvasEntity canvas) {
-		Entry entry = ENTRIES.get(canvas.getId());
-		if (entry == null || entry.style != canvas.style()) {
-			release(canvas.getId());
-			ENTRIES.put(canvas.getId(), entry = new Entry(canvas.getId(), canvas.style()));
+	public static Entry of(CanvasEntity canvas) { return entry(canvas.getId(), canvas.style(), DrawFocus.inkOf(canvas), canvas.guide()); }
+
+	/** The sheet in one of the player's hands. Entities never have negative ids, so hands use those. */
+	public static Entry ofItem(ItemStack stack, boolean mainHand) {
+		return entry(mainHand ? -1 : -2, ((CanvasItem) stack.getItem()).style,
+			stack.getOrDefault(ModContent.CANVAS_INK, CanvasInk.BLANK).current(), stack.getOrDefault(ModContent.GUIDE, ""));
+	}
+
+	private static Entry entry(int id, CanvasStyle style, Ink ink, String guide) {
+		Entry entry = ENTRIES.get(id);
+		if (entry == null || entry.style != style) {
+			release(id);
+			ENTRIES.put(id, entry = new Entry(id, style));
 		}
-		entry.update(DrawFocus.inkOf(canvas), canvas.guide());
+		entry.update(ink, guide);
 		return entry;
 	}
 

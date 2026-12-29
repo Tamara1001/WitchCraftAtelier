@@ -2,11 +2,11 @@ package dev.tamara1001.witchcraft.net;
 
 import dev.tamara1001.witchcraft.canvas.CanvasEntity;
 import dev.tamara1001.witchcraft.canvas.CanvasItem;
+import dev.tamara1001.witchcraft.canvas.Pen;
+import dev.tamara1001.witchcraft.canvas.PenItem;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
 
 /** Packet types and what the server does with the ones players send. */
 public final class Networking {
@@ -29,7 +29,7 @@ public final class Networking {
 
 		ServerPlayNetworking.registerGlobalReceiver(InkPayload.TYPE, (p, context) -> {
 			CanvasEntity canvas = reachable(context.player(), p.canvas());
-			if (canvas == null || canvas.page() != p.page() || !p.ink().fits()) return;
+			if (canvas == null || PenItem.held(context.player()) == null || canvas.page() != p.page() || !p.ink().fits()) return;
 			canvas.setInk(p.ink());
 			if (p.penUp()) canvas.readSeal(context.player());
 		});
@@ -42,14 +42,18 @@ public final class Networking {
 	}
 
 	private static void act(ServerPlayer player, ActionPayload p) {
+		if (p.action() == ActionPayload.Action.DRAW) {
+			CanvasItem.draw(player);
+			return;
+		}
+		if (p.action() == ActionPayload.Action.PEN) {
+			for (Pen pen : Pen.values()) if (pen.id.equals(p.argument())) PenItem.swap(player, pen);
+			return;
+		}
 		if (p.action() == ActionPayload.Action.FLOAT) {
-			for (InteractionHand hand : InteractionHand.values()) {
-				ItemStack stack = player.getItemInHand(hand);
-				if (stack.getItem() instanceof CanvasItem) {
-					CanvasItem.floatInFront(player, stack);
-					return;
-				}
-			}
+			CanvasEntity canvas = reachable(player, p.canvas());
+			if (canvas == null) canvas = CanvasItem.raise(player);
+			if (canvas != null) canvas.leaveFloating();
 			return;
 		}
 		CanvasEntity canvas = reachable(player, p.canvas());
@@ -57,6 +61,7 @@ public final class Networking {
 		switch (p.action()) {
 			case PREVIOUS_PAGE -> canvas.turnPage(-1);
 			case NEXT_PAGE -> canvas.turnPage(1);
+			case CLOSE -> canvas.putAwayIn(12);
 			case RECAST -> canvas.readSeal(player);
 			case GUIDE -> canvas.setGuide(p.argument().length() > 64 ? "" : p.argument());
 			default -> {}
@@ -65,6 +70,6 @@ public final class Networking {
 
 	private static CanvasEntity reachable(ServerPlayer player, int id) {
 		return player.level().getEntity(id) instanceof CanvasEntity canvas && !canvas.isRemoved()
-			&& canvas.distanceTo(player) <= REACH ? canvas : null;
+			&& (!canvas.held() || canvas.heldBy(player)) && canvas.distanceTo(player) <= REACH ? canvas : null;
 	}
 }

@@ -9,8 +9,14 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 /** Client to server: everything a key or a button of the drawing view and the grimoire can ask for. */
 public record ActionPayload(Action action, int canvas, String argument) implements CustomPacketPayload {
 	public enum Action {
-		/** Float the canvas in hand in front of the player. */
+		/** Raise the sheet in hand to draw on it. */
+		DRAW,
+		/** Leave the sheet in hand floating in front of the player. */
 		FLOAT,
+		/** The drawing view closed: a sheet that was in hand goes back to it. */
+		CLOSE,
+		/** Take another pen from the inventory. The argument is its name. */
+		PEN,
 		PREVIOUS_PAGE, NEXT_PAGE,
 		/** Cast the drawing again without touching it. */
 		RECAST,

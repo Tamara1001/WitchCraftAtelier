@@ -19,6 +19,8 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -46,6 +48,10 @@ final class AtelierCommand {
 						.executes(c -> cast(c, style(StringArgumentType.getString(c, "canvas")))))))
 				.then(Commands.literal("reset").executes(AtelierCommand::reset))
 				.then(Commands.literal("build").executes(AtelierCommand::build))
+				.then(Commands.literal("kit").executes(c -> {
+					kit(c.getSource().getPlayerOrException());
+					return 1;
+				}))
 				.then(Commands.literal("record").executes(c -> {
 					AtelierData.of(c.getSource().getLevel()).startRecording();
 					return 1;
@@ -77,15 +83,20 @@ final class AtelierCommand {
 		source.getServer().setDifficulty(Difficulty.PEACEFUL, true);
 		ValleyBuilder.start(source.getLevel(), origin, level -> {
 			level.setRespawnData(LevelData.RespawnData.of(level.dimension(), origin.offset(0, 2, 22), 180, 0));
-			if (player != null && player.getInventory().isEmpty()) {
-				ModContent.CANVAS_ITEMS.values().forEach(item -> player.addItem(new ItemStack(item, 16)));
-				player.addItem(new ItemStack(ModContent.EASEL_ITEM, 4));
-				player.addItem(new ItemStack(ModContent.BRUSHBUDDY_EGG));
-			}
+			if (player != null && player.getInventory().isEmpty()) kit(player);
 			if (player != null) player.teleportTo(level, 0.5, origin.getY() + 2, 22.5, Set.of(), 180, 0, true);
 			source.sendSuccess(() -> Component.translatable("command.witchcraft.built"), true);
 		});
 		return 1;
+	}
+
+	/** Everything needed to start: a pen in one hand, a sheet in the other and the rest in the inventory. */
+	private static void kit(ServerPlayer player) {
+		if (player.getOffhandItem().isEmpty()) player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModContent.CANVAS_ITEMS.get(CanvasStyle.SHEET), 16));
+		ModContent.PENS.values().stream().sorted(java.util.Comparator.comparing(p -> p.pen != Pen.MEDIUM)).forEach(item -> player.addItem(new ItemStack(item)));
+		ModContent.CANVAS_ITEMS.values().stream().filter(i -> i.style != CanvasStyle.SHEET).forEach(item -> player.addItem(new ItemStack(item, 16)));
+		player.addItem(new ItemStack(ModContent.EASEL_ITEM, 4));
+		player.addItem(new ItemStack(ModContent.BRUSHBUDDY_EGG));
 	}
 
 	/** Ends the spells and puts the world back as it was when the recording started. */

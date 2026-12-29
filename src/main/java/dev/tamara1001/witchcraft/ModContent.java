@@ -5,6 +5,8 @@ import dev.tamara1001.witchcraft.canvas.CanvasEntity;
 import dev.tamara1001.witchcraft.canvas.CanvasInk;
 import dev.tamara1001.witchcraft.canvas.CanvasItem;
 import dev.tamara1001.witchcraft.canvas.CanvasStyle;
+import dev.tamara1001.witchcraft.canvas.Pen;
+import dev.tamara1001.witchcraft.canvas.PenItem;
 import dev.tamara1001.witchcraft.mob.Brushbuddy;
 import dev.tamara1001.witchcraft.world.DebrisEntity;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
@@ -65,6 +67,12 @@ public final class ModContent {
 			CANVAS_ITEMS.put(style, item(style.id, p -> new CanvasItem(style, p), new Item.Properties().stacksTo(16)));
 	}
 
+	public static final Map<Pen, PenItem> PENS = new EnumMap<>(Pen.class);
+
+	static {
+		for (Pen pen : Pen.values()) PENS.put(pen, item(pen.id + "_pen", p -> new PenItem(pen, p), new Item.Properties().stacksTo(1)));
+	}
+
 	private ModContent() {}
 
 	static void register() {
@@ -74,6 +82,7 @@ public final class ModContent {
 			.title(Component.translatable("itemGroup.witchcraft.atelier"))
 			.icon(() -> new ItemStack(CANVAS_ITEMS.get(CanvasStyle.SHEET)))
 			.displayItems((parameters, out) -> {
+				PENS.values().forEach(out::accept);
 				CANVAS_ITEMS.values().forEach(out::accept);
 				out.accept(EASEL_ITEM);
 				out.accept(BRUSHBUDDY_EGG);

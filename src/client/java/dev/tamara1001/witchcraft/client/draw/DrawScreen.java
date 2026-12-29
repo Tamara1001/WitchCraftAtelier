@@ -6,6 +6,7 @@ import dev.tamara1001.witchcraft.canvas.CanvasEntity;
 import dev.tamara1001.witchcraft.canvas.Ink;
 import dev.tamara1001.witchcraft.canvas.InkStroke;
 import dev.tamara1001.witchcraft.canvas.Pen;
+import dev.tamara1001.witchcraft.canvas.PenItem;
 import dev.tamara1001.witchcraft.client.WitchCraftClient;
 import dev.tamara1001.witchcraft.client.grimoire.GrimoireScreen;
 import dev.tamara1001.witchcraft.core.math.Vec2;
@@ -14,6 +15,7 @@ import dev.tamara1001.witchcraft.net.InkPayload;
 import dev.tamara1001.witchcraft.net.PosePayload;
 import dev.tamara1001.witchcraft.net.ReadingPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -25,6 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +51,7 @@ public class DrawScreen extends Screen {
 	private boolean drawing, turning, poseChanged;
 	private double turnStart;
 	private float rollStart;
-	private int page, closeIn = -1, scratch;
+	private int page, closeIn = -1, scratch, holdE;
 	private ReadingPayload reading;
 
 	public DrawScreen(CanvasEntity canvas) {
@@ -56,6 +59,8 @@ public class DrawScreen extends Screen {
 		this.canvas = canvas;
 		page = canvas.page();
 		DrawFocus.open(canvas);
+		Pen pen = PenItem.held(Minecraft.getInstance().player);
+		if (pen != null) tool = Tool.values()[pen.ordinal()];
 	}
 
 	public CanvasEntity canvas() { return canvas; }
@@ -68,7 +73,22 @@ public class DrawScreen extends Screen {
 	@Override public boolean isPauseScreen() { return false; }
 	@Override public boolean isInGameUi() { return true; }
 	@Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {}
-	@Override public void removed() { DrawFocus.close(); }
+	@Override
+	public void removed() {
+		DrawFocus.close();
+		cursor(true);
+	}
+
+	@Override
+	public void onClose() {
+		if (canvas.held()) action(ActionPayload.Action.CLOSE);
+		super.onClose();
+	}
+
+	/** Over the paper the pen is the cursor. */
+	private void cursor(boolean visible) {
+		GLFW.glfwSetInputMode(minecraft.getWindow().handle(), GLFW.GLFW_CURSOR, visible ? GLFW.GLFW_CURSOR_NORMAL : GLFW.GLFW_CURSOR_HIDDEN);
+	}
 
 	@Override
 	public void tick() {
@@ -86,6 +106,11 @@ public class DrawScreen extends Screen {
 			ClientPlayNetworking.send(new PosePayload(canvas.getId(), canvas.position(), canvas.rotations(), canvas.flipped()));
 		}
 		if (scratch > 0) scratch--;
+		if (holdE > 0 && ++holdE >= FloatKey.TICKS) {
+			holdE = -1;
+			ClientPlayNetworking.send(new ActionPayload(ActionPayload.Action.FLOAT, canvas.getId(), ""));
+			minecraft.player.sendOverlayMessage(Component.translatable("message.witchcraft.floating"));
+		}
 	}
 
 	// ---------------------------------------------------------------- ink
@@ -154,13 +179,28 @@ public class DrawScreen extends Screen {
 		switch (chosen) {
 			case UNDO -> { if (!ink().isEmpty()) commit(ink().without(ink().strokes().size() - 1), false); }
 			case CLOTH -> commit(Ink.EMPTY, false);
-			case FLIP -> pose(canvas.rotations(), !canvas.flipped());
+			case FLIP -> {
+				pose(canvas.rotations(), !canvas.flipped());
+				sound(SoundEvents.BOOK_PAGE_TURN, canvas.flipped() ? 0.8f : 1.1f, 1f);
+			}
 			case RECAST -> action(ActionPayload.Action.RECAST);
 			case GRIMOIRE -> minecraft.gui.setScreen(new GrimoireScreen(canvas));
 			case DONE -> onClose();
-			default -> tool = chosen;
+			case ERASER -> tool = chosen;
+			default -> {
+				Pen pen = Pen.byOrdinal(chosen.ordinal());
+				if (!owns(chosen)) {
+					minecraft.player.sendOverlayMessage(Component.translatable("message.witchcraft.missing_pen"));
+					return;
+				}
+				tool = chosen;
+				ClientPlayNetworking.send(new ActionPayload(ActionPayload.Action.PEN, canvas.getId(), pen.id));
+			}
 		}
 	}
+
+	/** Tools that are not pens are always at hand. */
+	private boolean owns(Tool t) { return t.ordinal() >= Pen.values().length || PenItem.owns(minecraft.player, Pen.byOrdinal(t.ordinal())); }
 
 	private void action(ActionPayload.Action action) { ClientPlayNetworking.send(new ActionPayload(action, canvas.getId(), "")); }
 
@@ -229,7 +269,10 @@ public class DrawScreen extends Screen {
 		switch (event.key()) {
 			case InputConstants.KEY_1, InputConstants.KEY_2, InputConstants.KEY_3, InputConstants.KEY_4, InputConstants.KEY_5 ->
 				use(Tool.values()[event.key() - InputConstants.KEY_1]);
-			case InputConstants.KEY_E -> use(Tool.ERASER);
+			case InputConstants.KEY_E -> {
+				if (!canvas.held()) use(Tool.ERASER);
+				else if (holdE == 0) holdE = 1;
+			}
 			case InputConstants.KEY_Z -> use(Tool.UNDO);
 			case InputConstants.KEY_DELETE, InputConstants.KEY_BACKSPACE -> use(Tool.CLOTH);
 			case InputConstants.KEY_F -> use(Tool.FLIP);
@@ -246,6 +289,16 @@ public class DrawScreen extends Screen {
 			}
 		}
 		return true;
+	}
+
+	/** A tap of E is the eraser. Holding it leaves the sheet in the air. */
+	@Override
+	public boolean keyReleased(KeyEvent event) {
+		if (event.key() == InputConstants.KEY_E) {
+			if (holdE > 0) use(Tool.ERASER);
+			holdE = 0;
+		}
+		return super.keyReleased(event);
 	}
 
 	// ---------------------------------------------------------------- HUD
@@ -266,6 +319,12 @@ public class DrawScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
 		int x = barX(), y = barY();
+		Vec2 at = mouseY < y - 16 ? DrawFocus.pick(mouseX, mouseY) : null;
+		boolean paper = onPaper(at) && tool != Tool.ERASER;
+		DrawFocus.pen = paper ? at : null;
+		DrawFocus.penLift += ((drawing ? 0 : 1) - DrawFocus.penLift) * 0.4f;
+		cursor(!paper);
+		if (holdE > 0) FloatKey.ring(g, width / 2, height / 2, (holdE + a) / FloatKey.TICKS);
 		g.fill(x - 3, y - 3, x + Tool.values().length * SLOT + 3, y + SLOT + 3, 0xC02A1F2D);
 		g.outline(x - 3, y - 3, Tool.values().length * SLOT + 6, SLOT + 6, 0xFF8A6A3C);
 		Tool hover = toolAt(mouseX, mouseY);
@@ -274,6 +333,7 @@ public class DrawScreen extends Screen {
 			if (t == tool) g.fill(tx + 1, y + 1, tx + SLOT - 1, y + SLOT - 1, 0xFFD9B26A);
 			else if (t == hover) g.fill(tx + 1, y + 1, tx + SLOT - 1, y + SLOT - 1, 0x60FFFFFF);
 			g.blit(RenderPipelines.GUI_TEXTURED, TOOLS, tx + 2, y + 2, t.ordinal() * 16, 0, 16, 16, 256, 16);
+			if (!owns(t)) g.fill(tx + 1, y + 1, tx + SLOT - 1, y + SLOT - 1, 0xB02A1F2D);
 		}
 		for (int i = 0; i < INKS.length; i++) {
 			int ix = x + i * 12;
@@ -286,6 +346,7 @@ public class DrawScreen extends Screen {
 			g.text(font, text, x + Tool.values().length * SLOT - font.width(text), y - 13, 0xFFFFFFFF);
 		}
 		if (reading != null) extractReading(g);
+		if (canvas.held()) g.text(font, Component.translatable("screen.witchcraft.hold_float"), 8, height - 26, 0xB0FFFFFF);
 		g.text(font, Component.translatable(canvas.flipped() ? "screen.witchcraft.out_towards" : "screen.witchcraft.out_away"), 8, height - 14, 0xB0FFFFFF);
 	}
 

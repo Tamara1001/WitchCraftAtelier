@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.tamara1001.witchcraft.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["CameraMixin", "GameRendererMixin", "HudMixin"],
+  "client": ["CameraMixin", "GameRendererMixin", "HudMixin", "ItemInHandRendererMixin"],
   "injectors": { "defaultRequire": 1 }
 }

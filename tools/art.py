@@ -93,7 +93,10 @@ save(sheet_icon(12, 16, 4), "item/poster")
 save(sheet_icon(11, 14, 3, True), "item/notebook")
 for name in SIZES:
     write(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"witchcraft:item/{name}"}})
-    write(f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"witchcraft:item/{name}"}})
+    # In third person the paper faces forward, not sideways like a sword.
+    held = {"rotation": [0, 90, 0], "translation": [0, 5, 1], "scale": [.95] * 3}
+    write(f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"witchcraft:item/{name}"},
+                                       "display": {"thirdperson_righthand": held, "thirdperson_lefthand": held}})
 
 # ------------------------------------------------------------------ particles: greys that the effects tint
 

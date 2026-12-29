@@ -5,9 +5,11 @@ import dev.tamara1001.witchcraft.ModContent;
 import dev.tamara1001.witchcraft.WitchCraft;
 import dev.tamara1001.witchcraft.canvas.CanvasEntity;
 import dev.tamara1001.witchcraft.canvas.CanvasItem;
+import dev.tamara1001.witchcraft.canvas.PenItem;
 import dev.tamara1001.witchcraft.client.draw.CanvasRenderer;
 import dev.tamara1001.witchcraft.client.draw.CanvasTextures;
 import dev.tamara1001.witchcraft.client.draw.DrawScreen;
+import dev.tamara1001.witchcraft.client.draw.FloatKey;
 import dev.tamara1001.witchcraft.client.fx.DebrisRenderer;
 import dev.tamara1001.witchcraft.client.fx.SpellEffects;
 import dev.tamara1001.witchcraft.client.fx.SpellParticle;
@@ -46,6 +48,7 @@ public final class WitchCraftClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(BrushbuddyRenderer.LAYER, BrushbuddyRenderer::layer);
 		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> { if (entity instanceof CanvasEntity) CanvasTextures.release(entity.getId()); });
 		SpellEffects.register();
+		FloatKey.register();
 
 		ClientPlayNetworking.registerGlobalReceiver(OpenDrawPayload.TYPE, (p, context) -> open(p.canvas(), 20));
 		ClientPlayNetworking.registerGlobalReceiver(ReadingPayload.TYPE, (p, context) -> {
@@ -86,9 +89,9 @@ public final class WitchCraftClient implements ClientModInitializer {
 
 	private static void startDrawing(Minecraft game) {
 		CanvasEntity aimed = aimedCanvas(game);
-		if (aimed != null) game.gui.setScreen(new DrawScreen(aimed));
-		else if (game.player.getMainHandItem().getItem() instanceof CanvasItem || game.player.getOffhandItem().getItem() instanceof CanvasItem)
-			ClientPlayNetworking.send(new ActionPayload(ActionPayload.Action.FLOAT, 0, ""));
+		if (aimed != null && PenItem.held(game.player) == null) game.player.sendOverlayMessage(Component.translatable("message.witchcraft.need_pen"));
+		else if (aimed != null) game.gui.setScreen(new DrawScreen(aimed));
+		else if (!CanvasItem.inHands(game.player).isEmpty()) ClientPlayNetworking.send(new ActionPayload(ActionPayload.Action.DRAW, 0, ""));
 		else game.player.sendOverlayMessage(Component.translatable("message.witchcraft.need_canvas"));
 	}
 

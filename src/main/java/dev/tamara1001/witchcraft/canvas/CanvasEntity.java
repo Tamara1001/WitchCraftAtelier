@@ -5,6 +5,7 @@ import dev.tamara1001.witchcraft.net.OpenDrawPayload;
 import dev.tamara1001.witchcraft.seal.SealService;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Rotations;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializer;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -26,7 +27,10 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** A sheet of paper in the world. It floats where it is left, and keeps its drawing. */
+/**
+ * A sheet of paper in the world. Left floating or resting on something, it keeps its drawing. While a player holds it
+ * up to draw it is only the image of the sheet in their hand: every change goes to that item, and it is never saved.
+ */
 public class CanvasEntity extends Entity {
 	/** How the ink glows. */
 	public static final int DARK = 0, PREPARED = 1, ACTIVE = 2;
@@ -41,10 +45,20 @@ public class CanvasEntity extends Entity {
 	private static final EntityDataAccessor<String> SIGIL = SynchedEntityData.defineId(CanvasEntity.class, EntityDataSerializers.STRING);
 	private static final EntityDataAccessor<String> GUIDE = SynchedEntityData.defineId(CanvasEntity.class, EntityDataSerializers.STRING);
 
+	/** Entity id of the player holding it up, or -1. */
+	private static final EntityDataAccessor<Integer> HOLDER = SynchedEntityData.defineId(CanvasEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Boolean> FLOATING = SynchedEntityData.defineId(CanvasEntity.class, EntityDataSerializers.BOOLEAN);
+
+	private ServerPlayer holder;
+	private ItemStack sheet = ItemStack.EMPTY;
+	private Vec3 lastEye;
+	private int putAway = -1;
 	private CanvasInk pages = CanvasInk.BLANK;
 	private int glowTicks;
 	/** Client only: age at which the glow last changed, to animate it from there. */
 	public int glowSince;
+	/** Client only: age at which it was last flipped. */
+	public int flippedSince = -1000;
 
 	public CanvasEntity(EntityType<? extends CanvasEntity> type, Level level) {
 		super(type, level);
@@ -69,6 +83,8 @@ public class CanvasEntity extends Entity {
 		data.define(GLOW, DARK);
 		data.define(SIGIL, "");
 		data.define(GUIDE, "");
+		data.define(HOLDER, -1);
+		data.define(FLOATING, false);
 	}
 
 	@Override
@@ -76,6 +92,7 @@ public class CanvasEntity extends Entity {
 		super.onSyncedDataUpdated(key);
 		if (STYLE.equals(key) || POSE.equals(key)) setBoundingBox(makeBoundingBox());
 		if (GLOW.equals(key)) glowSince = tickCount;
+		if (FLIPPED.equals(key) && tickCount > 2) flippedSince = tickCount;
 	}
 
 	public CanvasStyle style() { return CanvasStyle.byOrdinal(entityData.get(STYLE)); }
@@ -86,7 +103,13 @@ public class CanvasEntity extends Entity {
 	public String sigil() { return entityData.get(SIGIL); }
 	/** Spell of the grimoire shown as a faint guide to trace, or empty. */
 	public String guide() { return entityData.get(GUIDE); }
-	public void setGuide(String spell) { entityData.set(GUIDE, spell); }
+	public void setGuide(String spell) {
+		entityData.set(GUIDE, spell);
+		writeToSheet();
+	}
+	public boolean held() { return entityData.get(HOLDER) >= 0; }
+	public boolean heldBy(Player player) { return entityData.get(HOLDER) == player.getId(); }
+	public boolean floating() { return entityData.get(FLOATING); }
 	public Rotations rotations() { return entityData.get(POSE); }
 	public boolean flipped() { return entityData.get(FLIPPED); }
 	public CanvasInk pages() { return pages; }
@@ -108,12 +131,62 @@ public class CanvasEntity extends Entity {
 		pages = value;
 		entityData.set(PAGE, value.page());
 		entityData.set(INK, value.current());
+		writeToSheet();
 	}
 
 	/** New drawing for the open page. On the client it is only a preview until the server answers. */
 	public void setInk(Ink ink) {
 		pages = pages.withCurrent(ink);
 		entityData.set(INK, ink);
+		writeToSheet();
+	}
+
+	// ---------------------------------------------------------------- in a player's hand
+
+	void hold(ServerPlayer player, ItemStack stack) {
+		holder = player;
+		sheet = stack;
+		lastEye = player.getEyePosition();
+		entityData.set(HOLDER, player.getId());
+	}
+
+	/** Lets go of it: from now on it stays in the air, and the hand has one sheet less. */
+	public void leaveFloating() {
+		if (holder == null) return;
+		sheet.consume(1, holder);
+		holder = null;
+		sheet = ItemStack.EMPTY;
+		putAway = -1;
+		entityData.set(HOLDER, -1);
+		entityData.set(FLOATING, true);
+		playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f, 1.2f);
+	}
+
+	/** Goes back to the hand in some ticks, or a bit after its spell starts. */
+	public void putAwayIn(int ticks) { if (holder != null) putAway = ticks; }
+
+	/** Keeps the item up to date. Only one sheet of a pile gets the ink, the rest goes to the inventory. */
+	private void writeToSheet() {
+		if (holder == null || sheet.isEmpty()) return;
+		if (pages.equals(sheet.getOrDefault(ModContent.CANVAS_INK, CanvasInk.BLANK)) && guide().equals(sheet.getOrDefault(ModContent.GUIDE, ""))) return;
+		ItemStack rest = sheet.getCount() > 1 ? sheet.split(sheet.getCount() - 1) : ItemStack.EMPTY;
+		if (pages.isBlank()) sheet.remove(ModContent.CANVAS_INK);
+		else sheet.set(ModContent.CANVAS_INK, pages);
+		if (guide().isEmpty()) sheet.remove(ModContent.GUIDE);
+		else sheet.set(ModContent.GUIDE, guide());
+		if (!rest.isEmpty() && !holder.getInventory().add(rest)) holder.drop(rest, false);
+	}
+
+	private void tickHeld() {
+		boolean inHand = holder.getMainHandItem() == sheet || holder.getOffhandItem() == sheet;
+		if (!holder.isAlive() || holder.isRemoved() || holder.level() != level() || !inHand || putAway == 0) {
+			discard();
+			return;
+		}
+		if (putAway > 0) putAway--;
+		Vec3 eye = holder.getEyePosition();
+		if (!eye.equals(lastEye)) setPos(position().add(eye.subtract(lastEye)));
+		lastEye = eye;
 	}
 
 	public void turnPage(int by) {
@@ -129,12 +202,22 @@ public class CanvasEntity extends Entity {
 		entityData.set(SIGIL, sigil);
 		entityData.set(GLOW, glow);
 		glowTicks = ticks;
+		if (glow == ACTIVE && putAway >= 0) putAway = Math.min(ticks, 24);
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
-		if (!level().isClientSide() && glow() == ACTIVE && --glowTicks <= 0) entityData.set(GLOW, DARK);
+		if (level().isClientSide()) {
+			if (floating() && random.nextInt(30) == 0) {
+				CanvasFrame f = frame();
+				Vec3 p = position().add(f.right().scale((random.nextDouble() - 0.5) * style().width)).add(f.up().scale(-style().height / 2));
+				level().addParticle(ParticleTypes.END_ROD, p.x, p.y, p.z, 0, -0.01, 0);
+			}
+			return;
+		}
+		if (glow() == ACTIVE && --glowTicks <= 0) entityData.set(GLOW, DARK);
+		if (holder != null) tickHeld();
 	}
 
 	@Override
@@ -150,7 +233,8 @@ public class CanvasEntity extends Entity {
 		return new AABB(at.x - x, at.y - y, at.z - z, at.x + x, at.y + y, at.z + z);
 	}
 
-	@Override public boolean isPickable() { return !isRemoved(); }
+	@Override public boolean isPickable() { return !isRemoved() && !held(); }
+	@Override public boolean shouldBeSaved() { return !held() && super.shouldBeSaved(); }
 	@Override public boolean isPushable() { return false; }
 
 	/** Use to draw on it, sneak and use to take it. */
@@ -158,7 +242,7 @@ public class CanvasEntity extends Entity {
 	public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
 		if (player instanceof ServerPlayer server) {
 			if (player.isSecondaryUseActive()) take(player);
-			else ServerPlayNetworking.send(server, new OpenDrawPayload(getId()));
+			else if (PenItem.ready(server)) ServerPlayNetworking.send(server, new OpenDrawPayload(getId()));
 		}
 		return InteractionResult.SUCCESS;
 	}
@@ -186,7 +270,7 @@ public class CanvasEntity extends Entity {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-		if (isRemoved() || !(source.getEntity() instanceof Player player)) return false;
+		if (isRemoved() || held() || !(source.getEntity() instanceof Player player)) return false;
 		take(player);
 		return true;
 	}
@@ -201,6 +285,7 @@ public class CanvasEntity extends Entity {
 		entityData.set(FLIPPED, in.getBooleanOr("flipped", false));
 		setPages(in.read("ink", CanvasInk.CODEC).orElse(CanvasInk.BLANK));
 		setGuide(in.getStringOr("guide", ""));
+		entityData.set(FLOATING, in.getBooleanOr("floating", false));
 	}
 
 	@Override
@@ -210,6 +295,7 @@ public class CanvasEntity extends Entity {
 		out.putBoolean("flipped", flipped());
 		out.store("ink", CanvasInk.CODEC, pages);
 		out.putString("guide", guide());
+		out.putBoolean("floating", floating());
 	}
 
 }

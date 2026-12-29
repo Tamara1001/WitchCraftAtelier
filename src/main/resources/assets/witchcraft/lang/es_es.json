@@ -239,5 +239,14 @@
   "glyph.witchcraft.gather.how_to": "Reunir atrae material del entorno hacia el sello, con más alcance y empuje que la recolección. Dibujalo grande y abierto, como unos brazos que reciben.",
   "glyph.witchcraft.orb": "Esfera",
   "glyph.witchcraft.orb.description": "Forma un espacio esferico sobre el sello que contiene lo suelto y lo deja asentarse en el fondo.",
-  "glyph.witchcraft.orb.how_to": "La esfera forma un espacio redondo sobre el sello que contiene lo suelto y lo deja asentarse en el fondo. Es la más calmada de los signos raros: dibujala sin apuro."
+  "glyph.witchcraft.orb.how_to": "La esfera forma un espacio redondo sobre el sello que contiene lo suelto y lo deja asentarse en el fondo. Es la más calmada de los signos raros: dibujala sin apuro.",
+  "item.witchcraft.fine_pen": "Pluma fina",
+  "item.witchcraft.medium_pen": "Pluma media",
+  "item.witchcraft.broad_pen": "Pluma gruesa",
+  "item.witchcraft.chisel_pen": "Pluma de cincel",
+  "item.witchcraft.poster_pen": "Pluma de cartel",
+  "message.witchcraft.need_pen": "Necesitás una pluma para dibujar",
+  "message.witchcraft.missing_pen": "No tenés esa pluma",
+  "message.witchcraft.floating": "El lienzo queda flotando",
+  "screen.witchcraft.hold_float": "Mantené [E] para dejarlo flotando"
 }

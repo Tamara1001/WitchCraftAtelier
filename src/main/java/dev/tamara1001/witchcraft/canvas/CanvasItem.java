@@ -17,7 +17,10 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** Use on a block to lay the canvas on that face, use in the air to leave it floating and start drawing. */
+/**
+ * A sheet in the hand. Using it raises it in front of the eyes to draw, and it goes back to the hand afterwards with
+ * its ink. Sneaking, it casts what is already drawn, or lies down on the block the player is looking at.
+ */
 public class CanvasItem extends Item {
 	public final CanvasStyle style;
 
@@ -28,37 +31,68 @@ public class CanvasItem extends Item {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		if (player instanceof ServerPlayer server) floatInFront(server, player.getItemInHand(hand));
+		if (player instanceof ServerPlayer server) use(server);
 		return InteractionResult.SUCCESS;
 	}
 
-	/** Leaves the canvas floating in front of the player's eyes, facing them, and opens it to draw. */
-	public static CanvasEntity floatInFront(ServerPlayer player, ItemStack stack) {
-		if (!(stack.getItem() instanceof CanvasItem item)) return null;
+	/** The sheet in either hand, or the empty stack. */
+	public static ItemStack inHands(Player player) {
+		for (InteractionHand hand : InteractionHand.values())
+			if (player.getItemInHand(hand).getItem() instanceof CanvasItem) return player.getItemInHand(hand);
+		return ItemStack.EMPTY;
+	}
+
+	static void use(ServerPlayer player) {
+		ItemStack sheet = inHands(player);
+		if (player.getCooldowns().isOnCooldown(sheet)) return;
+		if (player.isSecondaryUseActive() && !sheet.getOrDefault(ModContent.CANVAS_INK, CanvasInk.BLANK).current().isEmpty()) {
+			CanvasEntity canvas = raise(player);
+			canvas.readSeal(player);
+			canvas.putAwayIn(30);
+			player.getCooldowns().addCooldown(sheet, 20);
+		} else draw(player);
+	}
+
+	/** Raises the sheet and opens the drawing view on it. */
+	public static void draw(ServerPlayer player) {
+		if (inHands(player).isEmpty() || !PenItem.ready(player)) return;
+		ServerPlayNetworking.send(player, new OpenDrawPayload(raise(player).getId()));
+	}
+
+	/** The sheet of the player's hand, in front of their eyes. It still belongs to the hand. Null without a sheet. */
+	public static CanvasEntity raise(ServerPlayer player) {
+		ItemStack sheet = inHands(player);
+		if (!(sheet.getItem() instanceof CanvasItem item)) return null;
+		for (var old : player.level().getEntitiesOfClass(CanvasEntity.class, player.getBoundingBox().inflate(8), c -> c.heldBy(player))) old.discard();
 		Vec3 at = player.getEyePosition().add(player.getLookAngle().scale(0.6 + item.style.side() * 0.9));
-		CanvasEntity canvas = place(player.level(), item.style, stack, player, at, player.getXRot(), player.getYRot(), false);
-		ServerPlayNetworking.send(player, new OpenDrawPayload(canvas.getId()));
+		CanvasEntity canvas = CanvasEntity.create(player.level(), item.style, at, player.getXRot(), player.getYRot(), 0, false);
+		canvas.readItem(sheet);
+		canvas.hold(player, sheet);
+		player.level().addFreshEntity(canvas);
+		rustle(player.level(), at);
 		return canvas;
 	}
 
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
-		if (!(context.getLevel() instanceof ServerLevel level) || context.getPlayer() == null) return InteractionResult.SUCCESS;
-		Direction face = context.getClickedFace();
-		Vec3 at = context.getClickLocation().add(face.getUnitVec3().scale(0.02));
-		// The magic of a sheet resting on something leaves on the open side.
-		float pitch = face == Direction.UP ? 90 : face == Direction.DOWN ? -90 : 0;
-		float yaw = face.getAxis().isVertical() ? context.getPlayer().getYRot() : face.getOpposite().toYRot();
-		place(level, style, context.getItemInHand(), context.getPlayer(), at, pitch, yaw, true);
+		if (!context.isSecondaryUseActive() || !(context.getPlayer() instanceof Player player)) return InteractionResult.PASS;
+		if (context.getLevel() instanceof ServerLevel level) lay(level, player, context.getItemInHand(), context.getClickedFace(), context.getClickLocation());
 		return InteractionResult.SUCCESS;
 	}
 
-	private static CanvasEntity place(ServerLevel level, CanvasStyle style, ItemStack stack, Player player, Vec3 at, float pitch, float yaw, boolean flipped) {
-		CanvasEntity canvas = CanvasEntity.create(level, style, at, pitch, yaw, 0, flipped);
-		canvas.readItem(stack);
+	/** Leaves the sheet on a face of a block. Its magic leaves on the open side. */
+	static void lay(ServerLevel level, Player player, ItemStack sheet, Direction face, Vec3 click) {
+		Vec3 at = click.add(face.getUnitVec3().scale(0.02));
+		float pitch = face == Direction.UP ? 90 : face == Direction.DOWN ? -90 : 0;
+		float yaw = face.getAxis().isVertical() ? player.getYRot() : face.getOpposite().toYRot();
+		CanvasEntity canvas = CanvasEntity.create(level, ((CanvasItem) sheet.getItem()).style, at, pitch, yaw, 0, true);
+		canvas.readItem(sheet);
 		level.addFreshEntity(canvas);
-		stack.consume(1, player);
+		sheet.consume(1, player);
+		rustle(level, at);
+	}
+
+	private static void rustle(ServerLevel level, Vec3 at) {
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.1f);
-		return canvas;
 	}
 }
