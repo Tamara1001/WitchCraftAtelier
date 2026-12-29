@@ -37,7 +37,7 @@ public final class WaterSurface {
 	private static final List<Cell> MOVED = new ArrayList<>();
 	private static final Random RANDOM = new Random();
 	private static int time;
-	private static Vector3fc look = new Vector3f();
+	private static Vector3fc look = new Vector3f(), up = new Vector3f();
 
 	private static final class Cell {
 		final int x, y, z;
@@ -166,6 +166,8 @@ public final class WaterSurface {
 		Vec3 camera = context.levelState().cameraRenderState.pos;
 		look = new Vector3f(Minecraft.getInstance().gameRenderer.mainCamera().forwardVector());
 		PoseStack poses = context.poseStack();
+		// All of it faces up, so the normal is worked out once and not for every vertex.
+		up = poses.last().transformNormal(0, 1, 0, new Vector3f());
 		context.submitNodeCollector().submitCustomGeometry(poses, RenderTypes.entityTranslucent(TEXTURE), (pose, buffer) -> {
 			for (Cell c : CELLS.values()) if (!c.falls && visible(c, camera)) still(pose, buffer, c, camera, partial);
 		});
@@ -249,6 +251,6 @@ public final class WaterSurface {
 
 	private static void put(PoseStack.Pose pose, VertexConsumer buffer, float x, float y, float z, float u, float v, int color, int light, float shade) {
 		int r = (int) ((color >> 16 & 255) * shade), g = (int) ((color >> 8 & 255) * shade), b = (int) ((color & 255) * shade);
-		buffer.addVertex(pose, x, y, z).setColor(color & 0xFF000000 | r << 16 | g << 8 | b).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0, 1, 0);
+		buffer.addVertex(pose, x, y, z).setColor(color & 0xFF000000 | r << 16 | g << 8 | b).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(up.x(), up.y(), up.z());
 	}
 }
