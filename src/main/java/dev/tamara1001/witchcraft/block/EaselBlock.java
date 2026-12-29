@@ -5,9 +5,12 @@ import dev.tamara1001.witchcraft.canvas.CanvasEntity;
 import dev.tamara1001.witchcraft.canvas.CanvasInk;
 import dev.tamara1001.witchcraft.canvas.CanvasItem;
 import dev.tamara1001.witchcraft.canvas.CanvasStyle;
+import dev.tamara1001.witchcraft.net.OpenDrawPayload;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -54,6 +57,15 @@ public class EaselBlock extends HorizontalDirectionalBlock {
 			canvas.readItem(stack);
 			stack.consume(1, player);
 		}
+		return InteractionResult.SUCCESS;
+	}
+
+	/** An empty hand on the easel draws on whatever it holds. */
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		var canvases = level.getEntitiesOfClass(CanvasEntity.class, new AABB(pos).expandTowards(0, 1, 0));
+		if (canvases.isEmpty()) return InteractionResult.PASS;
+		if (player instanceof ServerPlayer artist) ServerPlayNetworking.send(artist, new OpenDrawPayload(canvases.getFirst().getId()));
 		return InteractionResult.SUCCESS;
 	}
 

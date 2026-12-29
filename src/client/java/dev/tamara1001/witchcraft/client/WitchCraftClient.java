@@ -10,6 +10,7 @@ import dev.tamara1001.witchcraft.client.draw.CanvasTextures;
 import dev.tamara1001.witchcraft.client.draw.DrawScreen;
 import dev.tamara1001.witchcraft.client.fx.DebrisRenderer;
 import dev.tamara1001.witchcraft.client.fx.SpellEffects;
+import dev.tamara1001.witchcraft.client.fx.SpellParticle;
 import dev.tamara1001.witchcraft.client.grimoire.GrimoireScreen;
 import dev.tamara1001.witchcraft.client.mob.BrushbuddyRenderer;
 import dev.tamara1001.witchcraft.net.ActionPayload;
@@ -38,6 +39,7 @@ public final class WitchCraftClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		SpellParticle.tellIris();
 		EntityRendererRegistry.register(ModContent.CANVAS, CanvasRenderer::new);
 		EntityRendererRegistry.register(ModContent.DEBRIS, DebrisRenderer::new);
 		EntityRendererRegistry.register(ModContent.BRUSHBUDDY, BrushbuddyRenderer::new);
@@ -94,6 +96,17 @@ public final class WitchCraftClient implements ClientModInitializer {
 		Vec3 eye = game.player.getEyePosition(), reach = game.player.getLookAngle().scale(7);
 		var hit = ProjectileUtil.getEntityHitResult(game.player, eye, eye.add(reach), game.player.getBoundingBox().expandTowards(reach).inflate(1),
 			e -> e instanceof CanvasEntity, 49);
-		return hit != null && hit.getEntity() instanceof CanvasEntity canvas ? canvas : null;
+		if (hit != null && hit.getEntity() instanceof CanvasEntity canvas) return canvas;
+		// Looking roughly towards one, or at the legs of its easel, is enough.
+		CanvasEntity best = null;
+		double closest = 0.8;
+		for (var canvas : game.level.getEntitiesOfClass(CanvasEntity.class, game.player.getBoundingBox().inflate(4.5))) {
+			double aim = canvas.position().subtract(eye).normalize().dot(game.player.getLookAngle());
+			if (aim > closest) {
+				closest = aim;
+				best = canvas;
+			}
+		}
+		return best;
 	}
 }

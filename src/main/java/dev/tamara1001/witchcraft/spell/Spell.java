@@ -64,7 +64,9 @@ public record Spell(int canvas, long seed, Element element, Form form, Vec3 orig
 		};
 		Vec3 aim = frame.direction(plan.aim.x(), plan.aim.y(), plan.aim.z());
 		if (aim.lengthSqr() < 1e-4) aim = frame.out();
-		return new Spell(canvas, seed, element, form, ringCenter, aim.normalize(), frame.right(), frame.up(),
+		// A sign at one side pushes the magic that way; half of it is enough to steer and still reach what is in front.
+		aim = aim.normalize().add(frame.out()).normalize();
+		return new Spell(canvas, seed, element, form, ringCenter, aim, frame.right(), frame.up(),
 			ringRadius, power, reach, 0.45f + 0.35f * power * focus, spread, Math.clamp((int) (ir.duration * 20f), 30, 200), ir.quality,
 			Mathf.clamp01(plan.weave), Mathf.clamp01(plan.crush), Mathf.clamp01(plan.billow),
 			Mathf.clamp01(Math.max(plan.collection, plan.gather)), Mathf.clamp01(plan.repetition), Mathf.clamp01(plan.reform));

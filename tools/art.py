@@ -291,7 +291,7 @@ def beam(a, b, angle=None):
 
 # Faces north: the drawer stands there.
 write("models/block/easel.json", {"parent": "minecraft:block/block", "textures": {"wood": "witchcraft:block/easel", "particle": "witchcraft:block/easel"}, "elements": [
-    beam([1, 0, 8], [3, 32, 10], -7.5), beam([13, 0, 8], [15, 32, 10], -7.5), beam([1, 11, 6], [15, 13, 10], -7.5), beam([3, 28, 8.2], [13, 30, 9.8], -7.5), beam([7, 0, 11], [9, 30, 13], 15)],
+    beam([1, 0, 8], [3, 32, 10], 7.5), beam([13, 0, 8], [15, 32, 10], 7.5), beam([1, 11, 6], [15, 13, 10], 7.5), beam([3, 28, 8.2], [13, 30, 9.8], 7.5), beam([7, 0, 12], [9, 29, 14], -15)],
     "display": {"gui": {"rotation": [20, 215, 0], "translation": [0, -3, 0], "scale": [0.45] * 3}, "thirdperson_righthand": {"scale": [0.35] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.35] * 3}, "ground": {"scale": [0.3] * 3}}})
 write("blockstates/easel.json", {"variants": {f"facing={f}": {"model": "witchcraft:block/easel", **({"y": y} if y else {})} for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
 write("items/easel.json", {"model": {"type": "minecraft:model", "model": "witchcraft:block/easel"}})
