@@ -18,8 +18,12 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelData;
 
 import java.util.Arrays;
@@ -52,17 +56,32 @@ final class AtelierCommand {
 		return Arrays.stream(CanvasStyle.values()).filter(s -> s.id.equals(id)).findFirst().orElse(CanvasStyle.LARGE);
 	}
 
+	/** On a flat world the valley sits just over bedrock; anywhere else it replaces the surface. */
+	private static int valleyFloor(ServerLevel level) {
+		int lowest = level.getMinY() + 8;
+		level.getChunk(0, 0);
+		int surface = level.getHeight(Heightmap.Types.OCEAN_FLOOR, 0, 0) - 1;
+		return surface < lowest + 6 ? lowest : surface;
+	}
+
 	/** Builds the valley around the middle of the world and takes whoever asked to the tower. */
 	private static int build(CommandContext<CommandSourceStack> context) {
 		var source = context.getSource();
 		source.sendSuccess(() -> Component.translatable("command.witchcraft.building"), true);
-		BlockPos origin = new BlockPos(0, source.getLevel().getMinY() + 8, 0);
+		BlockPos origin = new BlockPos(0, valleyFloor(source.getLevel()), 0);
 		var player = source.getPlayer();
 		if (player != null) player.teleportTo(0.5, origin.getY() + 60, 0.5);
 		if (player != null) player.getAbilities().flying = player.getAbilities().mayfly;
 		if (player != null) player.onUpdateAbilities();
+		// Nobody wants a creeper in the library.
+		source.getServer().setDifficulty(Difficulty.PEACEFUL, true);
 		ValleyBuilder.start(source.getLevel(), origin, level -> {
 			level.setRespawnData(LevelData.RespawnData.of(level.dimension(), origin.offset(0, 2, 22), 180, 0));
+			if (player != null && player.getInventory().isEmpty()) {
+				ModContent.CANVAS_ITEMS.values().forEach(item -> player.addItem(new ItemStack(item, 16)));
+				player.addItem(new ItemStack(ModContent.EASEL_ITEM, 4));
+				player.addItem(new ItemStack(ModContent.BRUSHBUDDY_EGG));
+			}
 			if (player != null) player.teleportTo(level, 0.5, origin.getY() + 2, 22.5, Set.of(), 180, 0, true);
 			source.sendSuccess(() -> Component.translatable("command.witchcraft.built"), true);
 		});
