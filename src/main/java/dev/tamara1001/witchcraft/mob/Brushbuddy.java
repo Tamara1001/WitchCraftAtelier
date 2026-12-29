@@ -103,7 +103,8 @@ public class Brushbuddy extends PathfinderMob {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-		scare(source.getSourcePosition() == null ? position() : source.getSourcePosition());
+		// With nobody to blame it runs ahead.
+		scare(source.getSourcePosition() == null ? position().subtract(getLookAngle()) : source.getSourcePosition());
 		// It can be thrown around, but not killed: only commands and creative players remove it.
 		return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || source.isCreativePlayer() ? super.hurtServer(level, source, damage) : false;
 	}

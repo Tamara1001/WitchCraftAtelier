@@ -48,7 +48,8 @@ public class BrushbuddyModel extends EntityModel<BrushbuddyRenderer.State> {
 	public static LayerDefinition layer() {
 		var mesh = new MeshDefinition();
 		var root = mesh.getRoot();
-		for (int i = 0; i < NECK; i++) segment(root, "neck" + i, i, -NECK_STEP - 0.8f, LUMPS[i + 3] * 0.5f);
+		// Wider towards the head, so that no edge of the neck catches the light from above.
+		for (int i = 0; i < NECK; i++) segment(root, "neck" + i, i, -NECK_STEP - 0.8f, i * 0.05f - 0.25f);
 		for (int i = 0; i < TAIL; i++) segment(root, "tail" + i, i + 1, -0.7f, LUMPS[i]);
 
 		// Three crossed boxes make each piece look round.
@@ -97,7 +98,7 @@ public class BrushbuddyModel extends EntityModel<BrushbuddyRenderer.State> {
 		float two = Mth.clamp(s.stand, 0, 1);
 		two = two * two * (3 - 2 * two);
 		float shiver = s.fright * Mth.sin(t * 2.6f), shakeOff = s.shake * Mth.sin(t * 1.5f);
-		float humps = walk * Mth.lerp(s.fright, 3.6f, 4.6f);
+		float humps = walk * Mth.lerp(s.fright, 4.4f, 5.2f);
 		float hip = HIP_HEIGHT + hump(crawl, 0, humps) * 0.45f + s.shake * Math.abs(Mth.sin(t * 1.5f)) * 0.5f;
 
 		// Neck: from the hips to the head, that looks to the front.
