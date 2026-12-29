@@ -83,8 +83,7 @@ final class AtelierCommand {
 		source.getServer().setDifficulty(Difficulty.PEACEFUL, true);
 		ValleyBuilder.start(source.getLevel(), origin, level -> {
 			level.setRespawnData(LevelData.RespawnData.of(level.dimension(), origin.offset(0, 2, 22), 180, 0));
-			if (player != null && player.getInventory().isEmpty()) kit(player);
-			if (player != null) player.teleportTo(level, 0.5, origin.getY() + 2, 22.5, Set.of(), 180, 0, true);
+			if (player != null) ValleyBuilder.welcome(player, origin);
 			source.sendSuccess(() -> Component.translatable("command.witchcraft.built"), true);
 		});
 		return 1;
@@ -105,6 +104,7 @@ final class AtelierCommand {
 		Spells.clear(level);
 		for (Entity e : level.getAllEntities()) if (e instanceof DebrisEntity || e instanceof ItemEntity) e.discard();
 		int count = AtelierData.of(level).restore(level);
+		dev.tamara1001.witchcraft.challenge.Challenges.reset(level);
 		context.getSource().sendSuccess(() -> Component.translatable("command.witchcraft.reset", count), true);
 		return Math.max(1, count);
 	}
