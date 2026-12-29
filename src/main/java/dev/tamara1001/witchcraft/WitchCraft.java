@@ -1,5 +1,8 @@
 package dev.tamara1001.witchcraft;
 
+import dev.tamara1001.witchcraft.net.Networking;
+import dev.tamara1001.witchcraft.seal.SealService;
+import dev.tamara1001.witchcraft.spell.Spells;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -13,5 +16,10 @@ public final class WitchCraft implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ModContent.register();
+		Networking.register();
+		Spells.register();
+		AtelierCommand.register();
+		SealService.warmUp();
 	}
 }

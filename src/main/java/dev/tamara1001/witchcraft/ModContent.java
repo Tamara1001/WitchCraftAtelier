@@ -1,0 +1,73 @@
+package dev.tamara1001.witchcraft;
+
+import dev.tamara1001.witchcraft.canvas.CanvasEntity;
+import dev.tamara1001.witchcraft.canvas.CanvasInk;
+import dev.tamara1001.witchcraft.canvas.CanvasItem;
+import dev.tamara1001.witchcraft.canvas.CanvasStyle;
+import dev.tamara1001.witchcraft.world.DebrisEntity;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Function;
+
+/** Everything the mod registers. */
+public final class ModContent {
+	public static final DataComponentType<CanvasInk> CANVAS_INK = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, WitchCraft.id("ink"),
+		DataComponentType.<CanvasInk>builder().persistent(CanvasInk.CODEC).networkSynchronized(CanvasInk.STREAM_CODEC).cacheEncoding().build());
+	/** Spell of the grimoire that a new canvas shows as a guide. */
+	public static final DataComponentType<String> GUIDE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, WitchCraft.id("guide"),
+		DataComponentType.<String>builder().persistent(com.mojang.serialization.Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8).build());
+
+	public static final EntityType<CanvasEntity> CANVAS = entity("canvas",
+		EntityType.Builder.<CanvasEntity>of(CanvasEntity::new, MobCategory.MISC).sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(1).fireImmune());
+
+	public static final EntityType<DebrisEntity> DEBRIS = entity("debris",
+		EntityType.Builder.<DebrisEntity>of(DebrisEntity::new, MobCategory.MISC).sized(0.7f, 0.7f).clientTrackingRange(8).updateInterval(10).fireImmune().noSummon());
+
+	/** Only gives the spell sprites a place in the particle atlas; the effects create the particles themselves. */
+	public static final SimpleParticleType SPELL_PARTICLE = Registry.register(BuiltInRegistries.PARTICLE_TYPE, WitchCraft.id("spell"), FabricParticleTypes.simple());
+
+	public static final Map<CanvasStyle, CanvasItem> CANVAS_ITEMS = new EnumMap<>(CanvasStyle.class);
+
+	static {
+		for (CanvasStyle style : CanvasStyle.values())
+			CANVAS_ITEMS.put(style, item(style.id, p -> new CanvasItem(style, p), new Item.Properties().stacksTo(16)));
+	}
+
+	private ModContent() {}
+
+	static void register() {
+		FabricEntityDataRegistry.register(WitchCraft.id("ink"), CanvasEntity.INK_SERIALIZER);
+		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, WitchCraft.id("atelier"), FabricCreativeModeTab.builder()
+			.title(Component.translatable("itemGroup.witchcraft.atelier"))
+			.icon(() -> new ItemStack(CANVAS_ITEMS.get(CanvasStyle.SHEET)))
+			.displayItems((parameters, out) -> CANVAS_ITEMS.values().forEach(out::accept))
+			.build());
+	}
+
+	private static <T extends Item> T item(String name, Function<Item.Properties, T> factory, Item.Properties properties) {
+		var key = ResourceKey.create(Registries.ITEM, WitchCraft.id(name));
+		return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
+	}
+
+	private static <T extends Entity> EntityType<T> entity(String name, EntityType.Builder<T> builder) {
+		var key = ResourceKey.create(Registries.ENTITY_TYPE, WitchCraft.id(name));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
+	}
+}

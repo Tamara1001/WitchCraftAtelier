@@ -1,0 +1,70 @@
+package dev.tamara1001.witchcraft.net;
+
+import dev.tamara1001.witchcraft.canvas.CanvasEntity;
+import dev.tamara1001.witchcraft.canvas.CanvasItem;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+
+/** Packet types and what the server does with the ones players send. */
+public final class Networking {
+	/** How far from the canvas a player can still draw on it or move it. */
+	private static final double REACH = 9;
+
+	private Networking() {}
+
+	public static void register() {
+		var toClient = PayloadTypeRegistry.clientboundPlay();
+		toClient.register(OpenDrawPayload.TYPE, OpenDrawPayload.CODEC);
+		toClient.register(ReadingPayload.TYPE, ReadingPayload.CODEC);
+		toClient.register(SpellPayload.TYPE, SpellPayload.CODEC);
+		toClient.register(ClearPayload.TYPE, ClearPayload.CODEC);
+		toClient.register(ImpactPayload.TYPE, ImpactPayload.CODEC);
+		var toServer = PayloadTypeRegistry.serverboundPlay();
+		toServer.register(InkPayload.TYPE, InkPayload.CODEC);
+		toServer.register(PosePayload.TYPE, PosePayload.CODEC);
+		toServer.register(ActionPayload.TYPE, ActionPayload.CODEC);
+
+		ServerPlayNetworking.registerGlobalReceiver(InkPayload.TYPE, (p, context) -> {
+			CanvasEntity canvas = reachable(context.player(), p.canvas());
+			if (canvas == null || canvas.page() != p.page() || !p.ink().fits()) return;
+			canvas.setInk(p.ink());
+			if (p.penUp()) canvas.readSeal(context.player());
+		});
+		ServerPlayNetworking.registerGlobalReceiver(PosePayload.TYPE, (p, context) -> {
+			CanvasEntity canvas = reachable(context.player(), p.canvas());
+			if (canvas == null || p.at().distanceTo(context.player().getEyePosition()) > REACH) return;
+			canvas.pose(p.at(), p.rotation().x(), p.rotation().y(), p.rotation().z(), p.flipped());
+		});
+		ServerPlayNetworking.registerGlobalReceiver(ActionPayload.TYPE, (p, context) -> act(context.player(), p));
+	}
+
+	private static void act(ServerPlayer player, ActionPayload p) {
+		if (p.action() == ActionPayload.Action.FLOAT) {
+			for (InteractionHand hand : InteractionHand.values()) {
+				ItemStack stack = player.getItemInHand(hand);
+				if (stack.getItem() instanceof CanvasItem) {
+					CanvasItem.floatInFront(player, stack);
+					return;
+				}
+			}
+			return;
+		}
+		CanvasEntity canvas = reachable(player, p.canvas());
+		if (canvas == null) return;
+		switch (p.action()) {
+			case PREVIOUS_PAGE -> canvas.turnPage(-1);
+			case NEXT_PAGE -> canvas.turnPage(1);
+			case RECAST -> canvas.readSeal(player);
+			case GUIDE -> canvas.setGuide(p.argument().length() > 64 ? "" : p.argument());
+			default -> {}
+		}
+	}
+
+	private static CanvasEntity reachable(ServerPlayer player, int id) {
+		return player.level().getEntity(id) instanceof CanvasEntity canvas && !canvas.isRemoved()
+			&& canvas.distanceTo(player) <= REACH ? canvas : null;
+	}
+}
