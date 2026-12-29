@@ -12,7 +12,8 @@ Es un port de [Glyph Atelier](https://github.com/Tamara1001/GlyphAtelier), un ju
 |---|---|
 | ![Tornado de fuego arrancando bloques del castillo](docs/img/twister.gif) | ![Chorro de agua llenando el aljibe](docs/img/water.gif) |
 | ![Casa del castillo rompiéndose en pedazos](docs/img/earth.jpg) | ![El valle visto desde el castillo](docs/img/valley.jpg) |
-| ![Tornado de fuego con shaders](docs/img/shaders.jpg) | ![Cueva de los cristales](docs/img/cave.jpg) |
+| ![Cueva de los cristales](docs/img/cave.jpg) | ![La torre](docs/img/tower.jpg) |
+| ![Sello de fuego activo en una página del cuaderno](docs/img/notebook.jpg) | ![Tornado de fuego con shaders](docs/img/shaders.jpg) |
 | ![Aprendiz con sombrero y túnica, junto a varios Brushbuddy](docs/img/outfit.jpg) | ![Grimorio](docs/img/grimoire.jpg) |
 
 ## Qué tiene
@@ -23,7 +24,7 @@ Es un port de [Glyph Atelier](https://github.com/Tamara1001/GlyphAtelier), un ju
 - **Fuego con reglas propias.** Prende y salta un par de veces, pero se apaga solo antes de llevarse el valle.
 - **Física y destrucción.** El viento empuja y la tierra levanta muros. Los bloques arrancados vuelan, chocan y vuelven a apoyarse.
 - **Partículas en pixel art** que siguen la misma trayectoria que la física del servidor.
-- **Plumas y lienzos.** Cinco plumas en 3D y cinco lienzos, de la hoja chica al cartel. El lienzo se queda en la mano, o se deja flotando, apoyado o en un atril.
+- **Plumas y lienzos.** Cinco plumas en 3D y cuatro lienzos: hoja, hoja grande, cartel y un cuaderno de ocho páginas con pestañas. El lienzo se queda en la mano, o se deja flotando, apoyado o en un atril.
 - **Grimorio** con 30 recetas y todos los glifos. Cualquier receta se puede calcar sobre el papel.
 - **Brushbuddy**, un compañero que mira lo que dibujás, festeja, se asusta, vuela con el viento y se sacude el agua.
 - **Traje de aprendiz**: sombrero y túnica que se ponen sobre cualquier skin.
@@ -36,7 +37,8 @@ Es un port de [Glyph Atelier](https://github.com/Tamara1001/GlyphAtelier), un ju
 2. Creá un mundo **nuevo**, superplano, en creativo y con comandos.
 3. Escribí `/atelier build`. En unos segundos aparece el valle y quedás dentro de la torre.
 4. Agarrá la pluma y el lienzo de los pedestales, uno en cada mano. Hacé clic derecho y calcá el sello. Al cerrar el anillo se abre la puerta.
-5. Afuera hay un desafío por elemento: encender el faro, llenar el aljibe, mover el molino, abrir la boca del gigante y despertar los cristales de la cueva. También hay un castillo para romper. `/atelier reset` deja todo como nuevo.
+5. Afuera hay un desafío por elemento: encender el faro, llenar el aljibe, mover el molino, abrir la boca del gigante y despertar los cristales de la cueva. También hay un castillo para romper y lienzos en blanco para inventar. `/atelier reset` deja todo como nuevo.
+6. Con `/atelier kit` recibís dos plumas y tres lienzos. El resto está en los cofres y barriles del valle.
 
 > `/atelier build` reemplaza el terreno en un radio de 92 bloques alrededor de 0, 0, pone el mundo en pacífico y apaga la aparición de criaturas. No lo uses en un mundo que quieras conservar.
 
@@ -48,7 +50,7 @@ Para dibujar hace falta una pluma en una mano. El lienzo va en la otra, en un at
 | `E` apretada un segundo | Dejar flotando el lienzo de la mano |
 | Agachado y clic derecho | Lanzar lo que ya está dibujado, o apoyar el lienzo en un bloque |
 | `B` | Grimorio |
-| `/atelier kit` | Recibir plumas, lienzos, atriles y el traje |
+| `/atelier kit` | Recibir dos plumas, tres lienzos y el traje |
 | `/atelier cast <hechizo>` | Lanzar una receta sin dibujarla |
 | `/atelier reset` | Reparar el mapa |
 
@@ -56,7 +58,8 @@ Mientras dibujás:
 
 | Control | Acción |
 |---|---|
-| `1` a `5` | Cambiar de pluma |
+| `1` a `5` | Cambiar de pluma. En el cuaderno, con `Mayús` |
+| `1` a `8` | En el cuaderno, abrir esa página. También con un clic en la pestaña |
 | `E`, `Z`, `Supr` | Goma, deshacer, limpiar la hoja |
 | `F` | Dar vuelta el lienzo: el hechizo sale por el otro lado |
 | `R` | Lanzar de nuevo |

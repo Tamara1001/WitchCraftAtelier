@@ -54,6 +54,8 @@ public class CanvasRenderer extends EntityRenderer<CanvasEntity, CanvasRenderer.
 		/** Ticks since the view opened or the canvas was flipped: the arrows show then where the spell will go. */
 		float flow;
 		boolean drawing;
+		/** Open page of a notebook, or -1 if it is a single sheet. */
+		int page;
 		final ItemStackRenderState pen = new ItemStackRenderState();
 		Vec3 penAt;
 	}
@@ -69,6 +71,7 @@ public class CanvasRenderer extends EntityRenderer<CanvasEntity, CanvasRenderer.
 		state.frame = canvas.frame();
 		state.halfWidth = canvas.style().width / 2;
 		state.halfHeight = canvas.style().height / 2;
+		state.page = canvas.style().pages > 1 ? canvas.page() : -1;
 		state.glow = canvas.glow();
 		state.glowAge = Math.min(30000, canvas.tickCount - canvas.glowSince);
 		state.color = 0xFF000000 | Element.ofSigil(canvas.sigil()).ramp[2];
@@ -138,8 +141,10 @@ public class CanvasRenderer extends EntityRenderer<CanvasEntity, CanvasRenderer.
 		poses.translate(0, state.bob, 0);
 		out.submitCustomGeometry(poses, RenderTypes.entityCutout(state.sheet), (pose, buffer) ->
 			quad(pose, buffer, state, -HALF, false, -1, OverlayTexture.NO_OVERLAY, light));
-		out.submitCustomGeometry(poses, RenderTypes.entityCutout(BACK), (pose, buffer) ->
+		if (state.page < 0) out.submitCustomGeometry(poses, RenderTypes.entityCutout(BACK), (pose, buffer) ->
 			quad(pose, buffer, state, HALF, true, -1, OverlayTexture.NO_OVERLAY, light));
+		else out.submitCustomGeometry(poses, RenderTypes.entityCutout(NotebookModel.PARTS), (pose, buffer) ->
+			NotebookModel.draw(pose, buffer, state.right, state.frame.up(), state.forward, new Vec3(0, 1, 0), state.page, light));
 		if (state.glow != CanvasEntity.DARK) {
 			// Shader packs only take programs they know: with one, the ink glows like the eyes of a spider and the pulse goes in its colour.
 			boolean pack = ShaderPacks.inUse();
@@ -147,7 +152,7 @@ public class CanvasRenderer extends EntityRenderer<CanvasEntity, CanvasRenderer.
 			int color = pack ? pulse(state) : state.color;
 			out.submitCustomGeometry(poses, pack ? RenderTypes.eyes(state.mask) : SealInk.GLOW.apply(state.mask), (pose, buffer) -> {
 				quad(pose, buffer, state, -HALF * 2, false, color, data, light);
-				quad(pose, buffer, state, HALF * 2, true, color, data, light);
+				quad(pose, buffer, state, state.page < 0 ? HALF * 2 : NotebookModel.BACK + HALF, true, color, data, light);
 			});
 		}
 		poses.popPose();

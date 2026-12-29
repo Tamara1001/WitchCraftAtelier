@@ -18,6 +18,8 @@ public record ActionPayload(Action action, int canvas, String argument) implemen
 		/** Take another pen from the inventory. The argument is its name. */
 		PEN,
 		PREVIOUS_PAGE, NEXT_PAGE,
+		/** Open a page of a notebook. The argument is its number, from 0. */
+		PAGE,
 		/** Cast the drawing again without touching it. */
 		RECAST,
 		/** Show a spell of the grimoire as a guide to trace. The argument is its id, or empty to hide it. */

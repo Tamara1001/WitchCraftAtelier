@@ -96,13 +96,14 @@ def display(length):
     a = math.radians(-45)
     gui = [round(off * math.sin(a), 2), round(-off * math.cos(a), 2), 0]
     third = {"rotation": [-35, 0, 0], "translation": [0, 1.5, 1.5], "scale": [.62] * 3}
+    # The way a right hand writes: the nib down and to the left, the other end over the shoulder. The game mirrors it for the left one.
+    first = {"rotation": [25, 0, -42], "translation": [-1, 2.6, -1], "scale": [.4] * 3}
     # Fatter than it is, or the icon would be two pixels wide.
     return {"gui": {"rotation": [0, 0, -45], "translation": gui, "scale": [1.35, round(s, 3), 1.35]},
             "fixed": {"rotation": [0, 180, -45], "translation": gui, "scale": [round(s, 3)] * 3},
             "ground": {"rotation": [0, 0, 90], "translation": [0, 2, 0], "scale": [.5] * 3},
             "thirdperson_righthand": third, "thirdperson_lefthand": third,
-            "firstperson_righthand": {"rotation": [-28, 0, 22], "translation": [-1, 2.6, -1], "scale": [.4] * 3},
-            "firstperson_lefthand": {"rotation": [-28, 0, 22], "translation": [-1, 2.6, -1], "scale": [.4] * 3}}
+            "firstperson_righthand": first, "firstperson_lefthand": first}
 
 
 for name, nib, body, quill in (("fine", "point", 1, 0), ("medium", "point", 1.1, 0), ("broad", .75, 1.15, .75), ("chisel", 1.35, 1.25, .85), ("poster", 1.9, 1.38, .92)):

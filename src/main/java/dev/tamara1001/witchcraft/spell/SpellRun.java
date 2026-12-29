@@ -470,7 +470,9 @@ final class SpellRun {
 		return level.getEntities((Entity) null, AABB.ofSize(at, radius * 2, radius * 2, radius * 2), e -> affects(e) && e.getBoundingBox().distanceToSqr(at) < radius * radius);
 	}
 
-	private static void shove(Entity e, Vec3 by) {
+	/** Light has no weight: it shows things, it never moves them. */
+	private void shove(Entity e, Vec3 by) {
+		if (spell.element() == Element.LIGHT) return;
 		if (e instanceof Player p && p.getAbilities().flying) return;
 		e.push(by);
 		if (by.y > 0.03) e.resetFallDistance();

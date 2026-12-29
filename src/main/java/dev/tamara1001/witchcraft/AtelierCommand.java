@@ -14,6 +14,8 @@ import dev.tamara1001.witchcraft.seal.SpellBook;
 import dev.tamara1001.witchcraft.spell.Spells;
 import dev.tamara1001.witchcraft.world.AtelierData;
 import dev.tamara1001.witchcraft.world.DebrisEntity;
+import dev.tamara1001.witchcraft.world.Site;
+import dev.tamara1001.witchcraft.world.Stores;
 import dev.tamara1001.witchcraft.world.ValleyBuilder;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -22,7 +24,6 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
@@ -99,13 +100,10 @@ final class AtelierCommand {
 		return 1;
 	}
 
-	/** Everything needed to start: a pen in one hand, a sheet in the other and the rest in the inventory. */
+	/** Just enough to start: two pens, three canvases and the clothes. Everything else is around the valley. */
 	private static void kit(ServerPlayer player) {
-		if (player.getOffhandItem().isEmpty()) player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModContent.CANVAS_ITEMS.get(CanvasStyle.SHEET), 16));
-		ModContent.PENS.values().stream().sorted(java.util.Comparator.comparing(p -> p.pen != Pen.MEDIUM)).forEach(item -> player.addItem(new ItemStack(item)));
-		ModContent.CANVAS_ITEMS.values().stream().filter(i -> i.style != CanvasStyle.SHEET).forEach(item -> player.addItem(new ItemStack(item, 16)));
-		player.addItem(new ItemStack(ModContent.EASEL_ITEM, 4));
-		player.addItem(new ItemStack(ModContent.BRUSHBUDDY_EGG));
+		for (Pen pen : new Pen[] {Pen.MEDIUM, Pen.CHISEL}) player.addItem(new ItemStack(ModContent.PENS.get(pen)));
+		for (CanvasStyle style : new CanvasStyle[] {CanvasStyle.SHEET, CanvasStyle.LARGE, CanvasStyle.NOTEBOOK}) player.addItem(new ItemStack(ModContent.CANVAS_ITEMS.get(style)));
 		Outfit.dress(player);
 	}
 
@@ -119,6 +117,8 @@ final class AtelierCommand {
 		}
 		int count = AtelierData.of(level).restore(level);
 		Challenges.reset(level);
+		BlockPos origin = Challenges.origin(level, null);
+		if (origin != null) Stores.fill(new Site(level, origin));
 		context.getSource().sendSuccess(() -> Component.translatable("command.witchcraft.reset", count), true);
 		return Math.max(1, count);
 	}

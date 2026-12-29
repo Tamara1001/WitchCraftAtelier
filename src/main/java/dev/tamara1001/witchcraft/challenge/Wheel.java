@@ -43,15 +43,20 @@ final class Wheel {
 
 	/** Parts are drawn in the plane x-y, as if it turned around z. */
 	private void waterwheel() {
-		BlockState wood = Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(), dark = Blocks.DARK_OAK_PLANKS.defaultBlockState();
-		parts.add(new Part(Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(), new Vector3f(-0.4f, -0.4f, -2), new Vector3f(0.8f, 0.8f, 4), 0));
+		BlockState wood = Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(), dark = Blocks.DARK_OAK_PLANKS.defaultBlockState(), axle = Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState();
+		// The axle ends inside the posts and is thin enough to turn there without showing its corners.
+		parts.add(new Part(axle, new Vector3f(-0.3f, -0.3f, -2), new Vector3f(0.6f, 0.6f, 4), 0));
+		parts.add(new Part(axle, new Vector3f(-0.45f, -0.45f, -1.1f), new Vector3f(0.9f, 0.9f, 2.2f), 0));
 		for (int i = 0; i < 8; i++) {
 			float a = (float) Math.PI / 4 * i;
+			// Planks meet at the corners of the rim. One in two is thinner, so no two faces share a plane and flicker.
+			float inset = i % 2 == 0 ? 0.02f : 0.05f;
 			for (float z : new float[] {-0.95f, 0.7f}) {
-				parts.add(new Part(wood, new Vector3f(-0.13f, 0, z), new Vector3f(0.26f, 2.7f, 0.25f), a));
-				parts.add(new Part(dark, new Vector3f(-1.06f, 2.3f, z + 0.02f), new Vector3f(2.12f, 0.35f, 0.21f), a));
+				parts.add(new Part(wood, new Vector3f(-0.13f, 0.4f, z), new Vector3f(0.26f, 2.3f, 0.25f), a));
+				parts.add(new Part(dark, new Vector3f(-1.09f, 2.3f, z + inset), new Vector3f(2.18f, 0.33f, 0.25f - 2 * inset), a));
 			}
-			parts.add(new Part(dark, new Vector3f(-0.1f, 2.05f, -0.95f), new Vector3f(0.2f, 1.0f, 1.9f), a));
+			// The paddles fit between the two rims.
+			parts.add(new Part(dark, new Vector3f(-0.1f, 2.05f, -0.7f), new Vector3f(0.2f, 1.0f, 1.4f), a));
 		}
 	}
 

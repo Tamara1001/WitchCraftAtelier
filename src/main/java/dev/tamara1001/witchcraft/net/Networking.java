@@ -62,6 +62,7 @@ public final class Networking {
 		switch (p.action()) {
 			case PREVIOUS_PAGE -> canvas.turnPage(-1);
 			case NEXT_PAGE -> canvas.turnPage(1);
+			case PAGE -> { if (p.argument().matches("\\d")) canvas.openPage(Integer.parseInt(p.argument())); }
 			case CLOSE -> canvas.putAwayIn(12);
 			case RECAST -> canvas.readSeal(player);
 			case GUIDE -> canvas.setGuide(p.argument().length() > 64 ? "" : p.argument());

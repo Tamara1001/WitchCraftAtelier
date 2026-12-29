@@ -66,6 +66,8 @@ public final class ModContent {
 	static {
 		for (CanvasStyle style : CanvasStyle.values())
 			CANVAS_ITEMS.put(style, item(style.id, p -> new CanvasItem(style, p), new Item.Properties().stacksTo(16)));
+		// The small sheet of the first versions: whoever kept one finds a regular sheet instead.
+		BuiltInRegistries.ITEM.addAlias(WitchCraft.id("small_sheet"), WitchCraft.id(CanvasStyle.SHEET.id));
 	}
 
 	public static final Map<Pen, PenItem> PENS = new EnumMap<>(Pen.class);

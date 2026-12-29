@@ -92,9 +92,9 @@
   },
   "firstperson_righthand": {
    "rotation": [
-    -28,
+    25,
     0,
-    22
+    -42
    ],
    "translation": [
     -1,
@@ -109,9 +109,9 @@
   },
   "firstperson_lefthand": {
    "rotation": [
-    -28,
+    25,
     0,
-    22
+    -42
    ],
    "translation": [
     -1,

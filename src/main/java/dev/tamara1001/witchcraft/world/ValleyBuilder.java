@@ -91,6 +91,7 @@ public final class ValleyBuilder {
 		later.add(this::rocks);
 		for (int i = 0; i < 3; i++) later.add(() -> plants(1500));
 		later.add(() -> Challenges.build(site));
+		later.add(() -> Stores.fill(site));
 		later.add(this::inhabitants);
 	}
 
@@ -260,14 +261,16 @@ public final class ValleyBuilder {
 		site.floating(-2, y, 23.5, Direction.NORTH, CanvasStyle.LARGE, "blaze");
 		site.floating(3, y, 23.5, Direction.NORTH, CanvasStyle.LARGE, "gust");
 		site.floating(6, y, 23.5, Direction.NORTH, CanvasStyle.LARGE, "thrown_rock");
+		// The ones at the ends are blank, for whatever people come up with.
+		site.floating(-8, y, 23.5, Direction.NORTH, CanvasStyle.LARGE, "");
+		site.floating(9, y, 23.5, Direction.NORTH, CanvasStyle.LARGE, "");
 	}
 
+	/** Only one: it is a character, not a herd. */
 	private void inhabitants() {
-		for (int[] p : new int[][] {{2, 20}, {24, 9}, {-17, 3}, {-20, 37}}) {
-			var buddy = ModContent.BRUSHBUDDY.create(level, EntitySpawnReason.COMMAND);
-			BlockPos at = site.at(p[0], Terrain.ground(p[0], p[1]) + 1, p[1]);
-			buddy.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-			level.addFreshEntity(buddy);
-		}
+		var buddy = ModContent.BRUSHBUDDY.create(level, EntitySpawnReason.COMMAND);
+		BlockPos at = site.at(2, Terrain.ground(2, 20) + 1, 20);
+		buddy.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+		level.addFreshEntity(buddy);
 	}
 }

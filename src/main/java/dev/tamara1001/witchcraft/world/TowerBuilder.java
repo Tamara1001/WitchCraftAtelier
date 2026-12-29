@@ -1,17 +1,11 @@
 package dev.tamara1001.witchcraft.world;
 
-import dev.tamara1001.witchcraft.ModContent;
-import dev.tamara1001.witchcraft.WitchCraft;
 import dev.tamara1001.witchcraft.canvas.CanvasStyle;
-import dev.tamara1001.witchcraft.canvas.Pen;
 import dev.tamara1001.witchcraft.challenge.TowerDoor;
 import dev.tamara1001.witchcraft.world.Terrain.Zone;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.Container;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -26,7 +20,8 @@ import java.util.Random;
 
 /** The atelier: a round tower with a pointed roof. You start inside, and the first spell opens its door. */
 final class TowerBuilder {
-	private static final int CZ = Zone.TOWER.z, R = 8, FLOOR = 6, FLOORS = 4;
+	static final int FLOOR = 6, FLOORS = 4;
+	private static final int CZ = Zone.TOWER.z, R = 8;
 	/** Steps of each flight of stairs, and how much each one turns. */
 	private static final int STEPS = 14;
 	private static final double TURN = 0.17, FIRST = Math.PI * 0.85, NEXT = 2.62;
@@ -163,25 +158,11 @@ final class TowerBuilder {
 		site.put(6, y, CZ, Blocks.CARTOGRAPHY_TABLE);
 		site.put(6, y, CZ - 1, Blocks.BARREL);
 		site.put(6, y + 1, CZ - 1, candles(3, DyeColor.WHITE));
-		supplies(6, y, CZ - 1);
 		site.put(6, y, CZ + 1, Blocks.BARREL);
 		site.put(6, y + 1, CZ + 1, Blocks.POTTED_FERN);
 		site.put(-5, y, CZ + 4, Blocks.BARREL);
 		site.put(-5, y + 1, CZ + 4, Blocks.POTTED_AZALEA);
 		for (int side = -1; side <= 1; side += 2) site.put(side * 3, y, CZ + 6, candles(4, DyeColor.YELLOW));
-	}
-
-	/** One of everything, for whoever looks inside the barrel. */
-	private void supplies(int x, int y, int z) {
-		if (!(site.level.getBlockEntity(site.at(x, y, z)) instanceof Container barrel)) return;
-		int slot = 0;
-		for (Pen pen : Pen.values()) {
-			var item = BuiltInRegistries.ITEM.getOptional(WitchCraft.id(pen.id + "_pen"));
-			if (item.isPresent()) barrel.setItem(slot++, new ItemStack(item.get()));
-		}
-		for (var sheet : ModContent.CANVAS_ITEMS.values()) barrel.setItem(slot++, new ItemStack(sheet, 16));
-		barrel.setItem(slot++, new ItemStack(ModContent.EASEL_ITEM, 4));
-		barrel.setItem(slot, new ItemStack(ModContent.BRUSHBUDDY_EGG));
 	}
 
 	private static BlockState candles(int count, DyeColor color) { return Blocks.DYED_CANDLE.pick(color).defaultBlockState().setValue(CandleBlock.LIT, true).setValue(CandleBlock.CANDLES, count); }
@@ -238,6 +219,7 @@ final class TowerBuilder {
 		site.put(0, y, CZ - 1, Blocks.LECTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LecternBlock.FACING, Direction.SOUTH));
 		for (int[] p : new int[][] {{2, 1}, {-2, 1}, {1, 2}}) site.put(p[0], y, CZ + p[1], random.nextBoolean() ? Blocks.BOOKSHELF : Blocks.CHISELED_BOOKSHELF);
 		site.put(2, y + 1, CZ + 1, candles(3, DyeColor.WHITE));
+		site.floating(0.5, y + 1.9, CZ - 0.5, Direction.SOUTH, CanvasStyle.NOTEBOOK, "");
 	}
 
 	private void laboratory() {
@@ -299,6 +281,7 @@ final class TowerBuilder {
 		site.put(0, y + 3, CZ, Site.hanging(Blocks.LANTERN));
 		for (int k = 4; k < 9; k++) site.put(0, y + k, CZ, Blocks.IRON_CHAIN);
 		site.easel(0, y, CZ + 8, Direction.NORTH, CanvasStyle.POSTER, "sunbeam");
+		site.easel(8, y, CZ + 1, Direction.WEST, CanvasStyle.LARGE, "");
 		site.put(3, y, CZ + 4, Blocks.BARREL);
 		site.put(3, y + 1, CZ + 4, Blocks.POTTED_CORNFLOWER);
 		site.put(-3, y, CZ - 4, Blocks.CARTOGRAPHY_TABLE);

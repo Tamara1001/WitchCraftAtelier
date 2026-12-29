@@ -106,6 +106,8 @@ final class ZoneBuilder {
 			else if (d > 0.3 && random.nextInt(2) == 0) site.put(x, Terrain.ground(x, z) + 1, z, Blocks.SEAGRASS);
 		}
 		site.easel(-16, Terrain.ground(-16, 11) + 1, 11, Direction.EAST, CanvasStyle.LARGE, "wave");
+		// Blank, at the end of the pier: whatever is drawn there leaves over the water.
+		site.floating(-25.5, 2.4, 14.5, Direction.EAST, CanvasStyle.LARGE, "");
 	}
 
 	/** A tank of glass on four pillars, a spout and the wheel it moves. */
@@ -366,6 +368,7 @@ final class ZoneBuilder {
 		site.on(cx + 4, 1, cz, Blocks.BARREL);
 		site.on(cx + 4, 2, cz, Blocks.POTTED_FERN);
 		site.easel(cx - 6, Terrain.ground(cx - 6, cz + 5) + 1, cz + 5, Direction.WEST, CanvasStyle.POSTER, "crystal_dome");
+		site.easel(cx - 6, Terrain.ground(cx - 6, cz - 5) + 1, cz - 5, Direction.EAST, CanvasStyle.LARGE, "");
 	}
 
 	private void circle() {
@@ -378,6 +381,7 @@ final class ZoneBuilder {
 		}
 		site.on(cx, 0, cz, Blocks.AMETHYST_BLOCK);
 		site.on(cx, 1, cz, Blocks.AMETHYST_CLUSTER);
+		site.floating(cx + 0.5, Terrain.ground(cx, cz) + 2.9, cz + 0.5, Direction.WEST, CanvasStyle.POSTER, "");
 	}
 
 	private void stall() {

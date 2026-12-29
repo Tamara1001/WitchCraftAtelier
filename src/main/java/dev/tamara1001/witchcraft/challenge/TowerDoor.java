@@ -68,6 +68,8 @@ public final class TowerDoor extends Challenge {
 		long now = site.level.getGameTime();
 		if (now % 10 == 0 && anybodyIn(box(-4, floor - 2, wall + 1.5, 5, floor + 4, wall + 6))) solve(false);
 		if (now % 40 == 0) offer();
+		// The outline shows through walls, so it is only there for those in the room.
+		if (now % 10 == 0) for (var tool : site.level.getEntitiesOfClass(ItemEntity.class, room(), ItemEntity::isNoGravity)) tool.setGlowingTag(anybodyIn(room()));
 		if (now % 5 == 0) handOver();
 		if (now % 20 == 0 && anybodyIn(room())) dust(ParticleTypes.END_ROD, 0.5, floor + 2.5, wall - 0.2, 1, 0.5, 0.005);
 	}
@@ -91,21 +93,23 @@ public final class TowerDoor extends Challenge {
 	private static List<ItemStack> tools() {
 		var list = new ArrayList<ItemStack>();
 		BuiltInRegistries.ITEM.getOptional(WitchCraft.id("medium_pen")).ifPresent(pen -> list.add(new ItemStack(pen)));
-		var sheets = new ItemStack(ModContent.CANVAS_ITEMS.get(CanvasStyle.LARGE), 4);
-		sheets.set(ModContent.GUIDE, FIRST);
-		list.add(sheets);
+		var sheet = new ItemStack(ModContent.CANVAS_ITEMS.get(CanvasStyle.LARGE));
+		sheet.set(ModContent.GUIDE, FIRST);
+		list.add(sheet);
 		return list;
 	}
 
 	/** Whoever took the pen first gets the sheet in the other hand, ready to draw. */
 	private void handOver() {
 		for (Player player : site.level.getEntitiesOfClass(Player.class, room())) {
-			if (PenItem.held(player) == null || !player.getOffhandItem().isEmpty() || !CanvasItem.inHands(player).isEmpty()) continue;
+			ItemStack before = player.getOffhandItem();
+			// A sheet of their own goes to the bag and comes back later; anything else in that hand is respected.
+			if (PenItem.held(player) == null || before.has(ModContent.GUIDE) || !before.isEmpty() && !(before.getItem() instanceof CanvasItem)) continue;
 			var inventory = player.getInventory();
 			for (int i = 0; i < 36; i++) {
 				ItemStack stack = inventory.getItem(i);
 				if (!stack.has(ModContent.GUIDE)) continue;
-				inventory.setItem(i, ItemStack.EMPTY);
+				inventory.setItem(i, before);
 				player.setItemInHand(InteractionHand.OFF_HAND, stack);
 				break;
 			}

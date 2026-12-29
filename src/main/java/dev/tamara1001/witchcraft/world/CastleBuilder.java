@@ -151,6 +151,7 @@ final class CastleBuilder {
 		site.easel(CX - 4, Terrain.ground(CX - 4, 32) + 1, 32, Direction.NORTH, CanvasStyle.POSTER, "earth_crush");
 		site.easel(CX + 1, Terrain.ground(CX + 1, 31) + 1, 31, Direction.NORTH, CanvasStyle.POSTER, "thrown_rock");
 		site.easel(CX + 6, Terrain.ground(CX + 6, 32) + 1, 32, Direction.NORTH, CanvasStyle.POSTER, "fire_twister");
+		site.easel(CX + 10, Terrain.ground(CX + 10, 32) + 1, 32, Direction.NORTH, CanvasStyle.POSTER, "");
 		site.board(CX - 8, Terrain.ground(CX - 8, 31) + 1, 31, Direction.NORTH, "castle");
 	}
 }

@@ -29,7 +29,7 @@ def write(path, data):
     target.write_text(json.dumps(data, indent=2) + "\n", encoding="utf8", newline="\n")
 
 
-def paper(w, h, wear=1.0, lines=False):
+def paper(w, h, wear=1.0):
     """Paper with blotches of three tones, a worn border and dog-eared corners."""
     im = Image.new("RGBA", (w, h))
     waves = [(rng.uniform(.03, .16), rng.uniform(.03, .16), rng.uniform(0, 6)) for _ in range(5)]
@@ -41,8 +41,6 @@ def paper(w, h, wear=1.0, lines=False):
             if border < 1 + rng.random() * 1.5 * wear:
                 tone = EDGE
             elif border < 3 + rng.random() * 2 * wear:
-                tone = PAPER[0]
-            if lines and y % 8 == 7 and 5 < x < w - 5:
                 tone = PAPER[0]
             im.putpixel((x, y), tone + (255,))
     return im
@@ -59,13 +57,13 @@ def sprite(rows, palette):
 
 # ------------------------------------------------------------------ canvases and their items
 
-SIZES = {"small_sheet": (28, 28), "sheet": (44, 44), "large_sheet": (80, 80), "poster": (80, 112), "notebook": (28, 38)}
+SIZES = {"sheet": (44, 44), "large_sheet": (80, 80), "poster": (80, 112)}
 for name, (w, h) in SIZES.items():
-    save(paper(w, h, lines=name == "notebook"), f"canvas/{name}")
+    save(paper(w, h), f"canvas/{name}")
 save(paper(44, 44, 1.6).point(lambda v: v), "canvas/back")
 
 
-def sheet_icon(w, h, notebook=False):
+def sheet_icon(w, h):
     """Blank paper: what somebody draws is only seen on the sheet itself."""
     im = Image.new("RGBA", (16, 16))
     d = ImageDraw.Draw(im)
@@ -73,19 +71,13 @@ def sheet_icon(w, h, notebook=False):
     d.rectangle((x, y, x + w - 1, y + h - 1), PAPER[2] + (255,), (122, 92, 58, 255))
     d.line((x + 1, y + h - 2, x + w - 2, y + h - 2), PAPER[0] + (255,))
     d.line((x + 1, y + 1, x + w - 2, y + 1), PAPER[3] + (255,))
-    if notebook:
-        for i in range(y, y + h, 2):
-            im.putpixel((x, i), (110, 60, 46, 255))
-            im.putpixel((x + 1, i), (60, 34, 34, 255))
     return im
 
 
-save(sheet_icon(9, 9), "item/small_sheet")
 save(sheet_icon(12, 12), "item/sheet")
 save(sheet_icon(15, 15), "item/large_sheet")
 save(sheet_icon(12, 16), "item/poster")
-save(sheet_icon(11, 14, True), "item/notebook")
-for name in SIZES:
+for name in (*SIZES, "notebook"):
     write(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"witchcraft:item/{name}"}})
     # In third person the paper faces forward, not sideways like a sword.
     held = {"rotation": [0, 90, 0], "translation": [0, 5, 1], "scale": [.95] * 3}

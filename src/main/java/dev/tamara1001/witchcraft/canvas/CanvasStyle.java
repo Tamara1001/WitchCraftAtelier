@@ -4,11 +4,10 @@ import dev.tamara1001.witchcraft.core.math.Mathf;
 
 /** Every canvas the player can draw on. Sizes in blocks; the ring they allow sets how strong a seal gets. */
 public enum CanvasStyle {
-	SMALL("small_sheet", 0.35f, 0.35f, 1),
 	SHEET("sheet", 0.55f, 0.55f, 1),
 	LARGE("large_sheet", 1f, 1f, 1),
 	POSTER("poster", 1f, 1.4f, 1),
-	NOTEBOOK("notebook", 0.36f, 0.48f, 8);
+	NOTEBOOK("notebook", 0.6f, 0.8f, 8);
 
 	/** Canvas texels per block. Ink and paper share the same grid, so drawings stay pixel art. */
 	public static final int PIXELS_PER_BLOCK = 160;
@@ -31,6 +30,11 @@ public enum CanvasStyle {
 	public float unitHeight() { return height / side(); }
 	public int pixelWidth() { return Math.round(width * PIXELS_PER_BLOCK); }
 	public int pixelHeight() { return Math.round(height * PIXELS_PER_BLOCK); }
+
+	public static CanvasStyle byId(String id) {
+		for (CanvasStyle s : ALL) if (s.id.equals(id)) return s;
+		return SHEET;
+	}
 
 	public static CanvasStyle byOrdinal(int i) { return ALL[Mathf.clamp(i, 0, ALL.length - 1)]; }
 }

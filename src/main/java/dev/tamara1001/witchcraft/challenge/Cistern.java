@@ -20,7 +20,7 @@ public final class Cistern extends Challenge {
 
 	public Cistern(Site site) {
 		super(site, "water", Element.WATER);
-		wheel = new Wheel(site, "waterwheel", site.point(X + 0.5, 3.4, Z + 8), true, 0);
+		wheel = new Wheel(site, "waterwheel", site.point(X + 0.5, 3.5, Z + 8.5), true, 0);
 	}
 
 	private void layer(int i, boolean full) {

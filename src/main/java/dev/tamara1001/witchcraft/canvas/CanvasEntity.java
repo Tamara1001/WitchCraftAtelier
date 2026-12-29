@@ -213,10 +213,11 @@ public class CanvasEntity extends Entity {
 		lastEye = eye;
 	}
 
-	public void turnPage(int by) {
-		int count = style().pages;
-		if (count < 2) return;
-		setPages(pages.turn(Math.floorMod(pages.page() + by, count)));
+	public void turnPage(int by) { openPage(Math.floorMod(pages.page() + by, style().pages)); }
+
+	public void openPage(int page) {
+		if (page < 0 || page >= style().pages || page == pages.page()) return;
+		setPages(pages.turn(page));
 		setGlow(DARK, "", 0);
 		playSound(SoundEvents.BOOK_PAGE_TURN, 0.8f, 0.95f + random.nextFloat() * 0.1f);
 	}
@@ -304,7 +305,8 @@ public class CanvasEntity extends Entity {
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput in) {
-		entityData.set(STYLE, in.getIntOr("style", CanvasStyle.SHEET.ordinal()));
+		// Until 0.2.0 it was a number that also counted a smaller sheet, which is gone.
+		entityData.set(STYLE, in.getString("canvas").map(id -> CanvasStyle.byId(id).ordinal()).orElseGet(() -> Math.max(0, in.getIntOr("style", 1) - 1)));
 		in.read("rotation", Rotations.CODEC).ifPresent(r -> entityData.set(POSE, r));
 		entityData.set(FLIPPED, in.getBooleanOr("flipped", false));
 		setPages(in.read("ink", CanvasInk.CODEC).orElse(CanvasInk.BLANK));
@@ -315,7 +317,7 @@ public class CanvasEntity extends Entity {
 
 	@Override
 	protected void addAdditionalSaveData(ValueOutput out) {
-		out.putInt("style", entityData.get(STYLE));
+		out.putString("canvas", style().id);
 		out.store("rotation", Rotations.CODEC, rotations());
 		out.putBoolean("flipped", flipped());
 		out.store("ink", CanvasInk.CODEC, pages);

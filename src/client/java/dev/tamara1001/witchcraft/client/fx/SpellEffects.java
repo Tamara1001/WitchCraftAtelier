@@ -91,7 +91,7 @@ public final class SpellEffects {
 				.ramp(spell.element().ramp[0], spell.element().ramp[1], spell.element().ramp[2]).life(10 + RANDOM.nextInt(8)).size(0.07, -0.02).lit();
 		}
 		glow(spell.element(), spell.origin().add(spell.direction().scale(0.1)), 0.7 + spell.radius() * 2, 8);
-		shake(spell.origin(), 0.25f * spell.power());
+		if (spell.element() != Element.LIGHT) shake(spell.origin(), 0.25f * spell.power());
 	}
 
 	private static boolean tick(Running r) {
@@ -285,7 +285,7 @@ public final class SpellEffects {
 			}
 		}
 		glow(e, p.at(), 2 + 2.2 * power, 7);
-		shake(p.at(), 0.9f * power);
+		if (e != Element.LIGHT) shake(p.at(), 0.9f * power);
 	}
 
 	private static void erupt(Vec3 at, double k) {

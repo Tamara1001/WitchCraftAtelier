@@ -12,7 +12,8 @@ A port of [Glyph Atelier](https://github.com/Tamara1001/GlyphAtelier), a game we
 |---|---|
 | ![Fire twister ripping blocks out of the castle](docs/img/twister.gif) | ![Water jet filling the cistern](docs/img/water.gif) |
 | ![A castle house breaking apart](docs/img/earth.jpg) | ![The valley](docs/img/valley.jpg) |
-| ![Fire twister with shaders](docs/img/shaders.jpg) | ![The crystal cave](docs/img/cave.jpg) |
+| ![A fire seal glowing on a page of the notebook](docs/img/notebook.jpg) | ![Fire twister with shaders](docs/img/shaders.jpg) |
+| ![The crystal cave](docs/img/cave.jpg) | ![The tower](docs/img/tower.jpg) |
 | ![An apprentice in hat and robe with several Brushbuddies](docs/img/outfit.jpg) | ![Grimoire](docs/img/grimoire.jpg) |
 
 ## Features
@@ -23,7 +24,7 @@ A port of [Glyph Atelier](https://github.com/Tamara1001/GlyphAtelier), a game we
 - **Fire with its own rules.** It spreads a couple of times and burns out before it takes the valley.
 - **Physics and destruction.** Wind pushes, earth raises walls. Torn blocks fly, collide and settle.
 - **Pixel art particles** following the same path as the server physics.
-- **Pens and canvases.** Five 3D pens and five canvases. A canvas stays in your hand, or you can leave it floating, lay it on a block or put it on an easel.
+- **Pens and canvases.** Five 3D pens and four canvases: sheet, large sheet, poster and an eight page notebook with tabs. A canvas stays in your hand, or you can leave it floating, lay it on a block or put it on an easel.
 - **A grimoire** with 30 recipes. Any of them can be traced on the paper.
 - **Brushbuddy**, a companion that reacts to drawing, spells, blasts, wind and water.
 - **An apprentice outfit**: a hat and a robe over any skin.
@@ -35,7 +36,8 @@ A port of [Glyph Atelier](https://github.com/Tamara1001/GlyphAtelier), a game we
 2. Create a **new** superflat creative world with commands on.
 3. Run `/atelier build`. In a few seconds the valley appears and you are inside the tower.
 4. Take the pen and the canvas from the pedestals, one in each hand. Right-click, trace the seal and close the ring to open the door.
-5. Outside there is one challenge per element: light the beacon, fill the cistern, turn the windmill, break open the giant's mouth and wake the crystals of the cave.
+5. Outside there is one challenge per element: light the beacon, fill the cistern, turn the windmill, break open the giant's mouth and wake the crystals of the cave. There are blank canvases too, for your own spells.
+6. `/atelier kit` gives you two pens and three canvases. The rest is in the chests and barrels of the valley.
 
 > `/atelier build` replaces the terrain within 92 blocks of 0, 0, sets the world to peaceful and turns mob spawning off. Don't use it in a world you want to keep.
 
@@ -46,8 +48,9 @@ A port of [Glyph Atelier](https://github.com/Tamara1001/GlyphAtelier), a game we
 | Sneak and right-click | Cast what is already drawn, or lay the canvas on a block |
 | `B` | Grimoire |
 | `1` to `5`, `E`, `Z`, `Del` | While drawing: pens, eraser, undo, clear |
+| `1` to `8` | In a notebook: open that page (or click its tab). Pens need `Shift` there |
 | `F`, `R` | While drawing: flip the canvas, cast again |
-| `/atelier kit` | Get pens, canvases, easels and the outfit |
+| `/atelier kit` | Get two pens, three canvases and the outfit |
 | `/atelier cast <spell>` | Cast a recipe without drawing it |
 | `/atelier reset` | Repair the map |
 

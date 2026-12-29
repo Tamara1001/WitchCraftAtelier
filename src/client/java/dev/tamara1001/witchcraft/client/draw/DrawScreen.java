@@ -222,9 +222,10 @@ public class DrawScreen extends Screen {
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			Tool hit = toolAt(event.x(), event.y());
-			int ink = inkAt(event.x(), event.y());
+			int ink = inkAt(event.x(), event.y()), tab = hit != null || ink >= 0 ? -1 : NotebookModel.tabAt(canvas.style(), DrawFocus.pick(event.x(), event.y()));
 			if (hit != null) use(hit);
 			else if (ink >= 0) color = INKS[ink];
+			else if (tab >= 0) open(tab);
 			else {
 				drawing = true;
 				points.clear();
@@ -267,8 +268,8 @@ public class DrawScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		switch (event.key()) {
-			case InputConstants.KEY_1, InputConstants.KEY_2, InputConstants.KEY_3, InputConstants.KEY_4, InputConstants.KEY_5 ->
-				use(Tool.values()[event.key() - InputConstants.KEY_1]);
+			case InputConstants.KEY_1, InputConstants.KEY_2, InputConstants.KEY_3, InputConstants.KEY_4, InputConstants.KEY_5, InputConstants.KEY_6,
+				InputConstants.KEY_7, InputConstants.KEY_8 -> number(event.key() - InputConstants.KEY_1, event.hasShiftDown());
 			case InputConstants.KEY_E -> {
 				if (!canvas.held()) use(Tool.ERASER);
 				else if (holdE == 0) holdE = 1;
@@ -278,8 +279,8 @@ public class DrawScreen extends Screen {
 			case InputConstants.KEY_F -> use(Tool.FLIP);
 			case InputConstants.KEY_R -> use(Tool.RECAST);
 			case InputConstants.KEY_B -> use(Tool.GRIMOIRE);
-			case InputConstants.KEY_PAGEUP, InputConstants.KEY_LEFT -> action(ActionPayload.Action.PREVIOUS_PAGE);
-			case InputConstants.KEY_PAGEDOWN, InputConstants.KEY_RIGHT -> action(ActionPayload.Action.NEXT_PAGE);
+			case InputConstants.KEY_PAGEUP, InputConstants.KEY_LEFT -> { if (!drawing) action(ActionPayload.Action.PREVIOUS_PAGE); }
+			case InputConstants.KEY_PAGEDOWN, InputConstants.KEY_RIGHT -> { if (!drawing) action(ActionPayload.Action.NEXT_PAGE); }
 			case InputConstants.KEY_W -> turn(-5, 0, 0);
 			case InputConstants.KEY_S -> turn(5, 0, 0);
 			case InputConstants.KEY_A -> turn(0, -5, 0);
@@ -289,6 +290,19 @@ public class DrawScreen extends Screen {
 			}
 		}
 		return true;
+	}
+
+	private boolean notebook() { return canvas.style().pages > 1; }
+
+	/** In a notebook the numbers are its pages, and the pens need Shift. Everywhere else they are the pens. */
+	private void number(int i, boolean shift) {
+		if (notebook() && !shift) open(i);
+		else if (i < Pen.values().length) use(Tool.values()[i]);
+	}
+
+	/** A stroke belongs to the page where it started, so pages don't turn in the middle of one. */
+	private void open(int target) {
+		if (!drawing && target != page && target < canvas.style().pages) ClientPlayNetworking.send(new ActionPayload(ActionPayload.Action.PAGE, canvas.getId(), "" + target));
 	}
 
 	/** A tap of E is the eraser. Holding it leaves the sheet in the air. */
@@ -327,6 +341,8 @@ public class DrawScreen extends Screen {
 		if (holdE > 0) FloatKey.ring(g, width / 2, height / 2, (holdE + a) / FloatKey.TICKS);
 		g.fill(x - 3, y - 3, x + Tool.values().length * SLOT + 3, y + SLOT + 3, 0xC02A1F2D);
 		g.outline(x - 3, y - 3, Tool.values().length * SLOT + 6, SLOT + 6, 0xFF8A6A3C);
+		// Hides the hearts and the food behind the inks.
+		g.fill(x - 3, y - 17, x + Tool.values().length * SLOT + 3, y - 3, 0xFF2A1F2D);
 		Tool hover = toolAt(mouseX, mouseY);
 		for (Tool t : Tool.values()) {
 			int tx = x + t.ordinal() * SLOT;
@@ -340,14 +356,20 @@ public class DrawScreen extends Screen {
 			g.fill(ix, y - 14, ix + 11, y - 4, INKS[i] == color ? 0xFFFFE9B0 : 0xFF2A1F2D);
 			g.fill(ix + 1, y - 13, ix + 10, y - 5, 0xFF000000 | INKS[i]);
 		}
-		if (hover != null) g.setTooltipForNextFrame(Component.translatable("tool.witchcraft." + hover.name().toLowerCase(java.util.Locale.ROOT)), mouseX, mouseY);
-		if (canvas.style().pages > 1) {
+		if (hover != null) g.setTooltipForNextFrame(label(hover), mouseX, mouseY);
+		if (notebook()) {
 			var text = Component.translatable("screen.witchcraft.page", page + 1, canvas.style().pages);
 			g.text(font, text, x + Tool.values().length * SLOT - font.width(text), y - 13, 0xFFFFFFFF);
 		}
 		if (reading != null) extractReading(g);
 		if (canvas.held()) g.text(font, Component.translatable("screen.witchcraft.hold_float"), 8, height - 26, 0xB0FFFFFF);
 		g.text(font, Component.translatable(canvas.flipped() ? "screen.witchcraft.out_towards" : "screen.witchcraft.out_away"), 8, height - 14, 0xB0FFFFFF);
+	}
+
+	/** Pens carry the number of their key; the other tools have it in their name. */
+	private Component label(Tool t) {
+		var name = Component.translatable("tool.witchcraft." + t.name().toLowerCase(java.util.Locale.ROOT));
+		return t.ordinal() < Pen.values().length ? name.append((notebook() ? " [Shift+" : " [") + (t.ordinal() + 1) + "]") : name;
 	}
 
 	private void extractReading(GuiGraphicsExtractor g) {
