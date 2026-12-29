@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -32,7 +33,7 @@ public class Brushbuddy extends PathfinderMob {
 
 	private static final Mood[] MOODS = Mood.values();
 	private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(Brushbuddy.class, EntityDataSerializers.INT);
-	private static final double FOLLOW_START = 5, FOLLOW_STOP = 2.4, CATCH_UP = 11, TELEPORT = 24;
+	private static final double FOLLOW_START = 7, FOLLOW_STOP = 4, ELBOW_ROOM = 2.2, CATCH_UP = 11, TELEPORT = 24;
 
 	/** Only moves on the client. */
 	public final BuddyPose pose = new BuddyPose();
@@ -177,21 +178,35 @@ public class Brushbuddy extends PathfinderMob {
 			if (canvas != null && d < 9) {
 				mood(Mood.CURIOUS, 0);
 				// Next to the person, not behind the paper: that is where the magic comes out.
-				Vec3 beside = friend.position().add(Vec3.directionFromRotation(0, friend.getYRot() + 90).scale(1.5));
-				if (position().distanceTo(beside) > 1.2) navigation.moveTo(beside.x, beside.y, beside.z, 1);
+				Vec3 beside = friend.position().add(Vec3.directionFromRotation(0, friend.getYRot() + 90).scale(2.6));
+				if (position().distanceTo(beside) > 1.4 && !crowded(level, beside)) navigation.moveTo(beside.x, beside.y, beside.z, 1);
 				else navigation.stop();
 			} else if (d > FOLLOW_START || mood() == Mood.FOLLOW && d > FOLLOW_STOP) {
 				mood(Mood.FOLLOW, 0);
 				navigation.moveTo(friend, d > CATCH_UP ? 1.7 : 1.1);
 			} else {
 				mood(Mood.IDLE, 0);
-				navigation.stop();
+				if (navigation.isDone()) makeRoom(level, friend);
 			}
 		}
 		if (mood() == Mood.CURIOUS) {
 			var canvas = level.getEntitiesOfClass(CanvasEntity.class, friend.getBoundingBox().inflate(3)).stream().findFirst().orElse(null);
 			if (canvas != null) lookControl.setLookAt(canvas);
 		} else lookControl.setLookAt(friend);
+	}
+
+	/** Another one already took that place. */
+	private boolean crowded(ServerLevel level, Vec3 place) {
+		return !level.getEntitiesOfClass(Brushbuddy.class, net.minecraft.world.phys.AABB.ofSize(place, 2.4, 2, 2.4), other -> other != this).isEmpty();
+	}
+
+	/** Several of them, or one at somebody's feet, get in the way of the drawing: they step aside. */
+	private void makeRoom(ServerLevel level, Player friend) {
+		Vec3 from = distanceTo(friend) < ELBOW_ROOM ? friend.position() : level.getEntitiesOfClass(Brushbuddy.class, getBoundingBox().inflate(1), other -> other != this && other.getId() < getId())
+			.stream().findFirst().map(Entity::position).orElse(null);
+		if (from == null) return;
+		Vec3 away = DefaultRandomPos.getPosAway(this, 4, 2, from);
+		if (away != null && away.distanceTo(friend.position()) < FOLLOW_START && away.distanceTo(friend.position()) > ELBOW_ROOM) navigation.moveTo(away.x, away.y, away.z, 0.9);
 	}
 
 	@Override protected SoundEvent getAmbientSound() { return mood() == Mood.IDLE ? SoundEvents.RABBIT_AMBIENT : null; }
