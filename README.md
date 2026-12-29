@@ -4,26 +4,30 @@
 
 [English](README.en.md) · [Cómo se hizo](docs/COMO_SE_HIZO.md) · [Créditos](NOTICE.md)
 
-![Dibujar un sello de fuego en un atril y lanzarlo](docs/img/draw.gif)
+![Dibujar un sello de fuego con la pluma y lanzarlo](docs/img/draw.gif)
 
 Es un port de [Glyph Atelier](https://github.com/Tamara1001/GlyphAtelier), un juego que hicimos en Unity. Una red neuronal reconoce los trazos, un compilador arma el hechizo según qué signos hay y dónde están, y el resultado actúa sobre los bloques y las criaturas del mundo.
 
 | | |
 |---|---|
-| ![Tornado de fuego arrancando bloques](docs/img/twister.gif) | ![Ola sobre el lago](docs/img/water.jpg) |
-| ![Muro en ruinas rompiéndose](docs/img/earth.jpg) | ![El valle con la torre](docs/img/valley.jpg) |
-| ![Grimorio](docs/img/grimoire.jpg) | ![Brushbuddy](docs/img/brushbuddy.jpg) |
+| ![Tornado de fuego arrancando bloques del castillo](docs/img/twister.gif) | ![Chorro de agua llenando el aljibe](docs/img/water.gif) |
+| ![Casa del castillo rompiéndose en pedazos](docs/img/earth.jpg) | ![El valle visto desde el castillo](docs/img/valley.jpg) |
+| ![Tornado de fuego con shaders](docs/img/shaders.jpg) | ![Cueva de los cristales](docs/img/cave.jpg) |
+| ![Aprendiz con sombrero y túnica, junto a varios Brushbuddy](docs/img/outfit.jpg) | ![Grimorio](docs/img/grimoire.jpg) |
 
 ## Qué tiene
 
 - **Reconocimiento de dibujo.** 26 glifos (8 sigilos y 18 signos) con un modelo ONNX que corre en Java puro, sin librerías nativas.
 - **Hechizos que se componen.** El sigilo elige el elemento. Los signos eligen la forma: chorro, abanico, lanza, orbe, muro, remolino. Su posición en el anillo cambia hacia dónde sale.
-- **Física y destrucción.** El fuego prende, el viento empuja, la tierra levanta muros. Los bloques arrancados vuelan, chocan y vuelven a apoyarse.
+- **Agua por volúmenes.** El chorro cae en arco y deja agua de verdad: corre, se nivela, llena pozos, desborda, arrastra y apaga el fuego. Después se seca.
+- **Fuego con reglas propias.** Prende y salta un par de veces, pero se apaga solo antes de llevarse el valle.
+- **Física y destrucción.** El viento empuja y la tierra levanta muros. Los bloques arrancados vuelan, chocan y vuelven a apoyarse.
 - **Partículas en pixel art** que siguen la misma trayectoria que la física del servidor.
-- **Lienzos** que flotan, se apoyan o van en un atril. Se giran, se inclinan y se dan vuelta. Hay puntas de distinto grosor, goma, deshacer y colores.
+- **Plumas y lienzos.** Cinco plumas en 3D y cinco lienzos, de la hoja chica al cartel. El lienzo se queda en la mano, o se deja flotando, apoyado o en un atril.
 - **Grimorio** con 30 recetas y todos los glifos. Cualquier receta se puede calcar sobre el papel.
 - **Brushbuddy**, un compañero que mira lo que dibujás, festeja, se asusta, vuela con el viento y se sacude el agua.
-- **El valle del juego original**, construido por código. Un comando repara todo lo que se rompa.
+- **Traje de aprendiz**: sombrero y túnica que se ponen sobre cualquier skin.
+- **Un valle construido por código**, con una torre para aprender, cinco desafíos y un castillo para romper. Un comando repara todo.
 - **Español e inglés.**
 
 ## Probarlo
@@ -31,20 +35,34 @@ Es un port de [Glyph Atelier](https://github.com/Tamara1001/GlyphAtelier), un ju
 1. Instalá [Fabric](https://fabricmc.net/use/installer/) para Minecraft 26.2 y [Fabric API](https://modrinth.com/mod/fabric-api). Poné el `.jar` del mod en la carpeta `mods`.
 2. Creá un mundo **nuevo**, superplano, en creativo y con comandos.
 3. Escribí `/atelier build`. En unos segundos aparece el valle y quedás dentro de la torre.
-4. Agarrá lo que hay en los pedestales, hacé clic derecho y calcá el sello. Al cerrar el anillo se abre la puerta.
+4. Agarrá la pluma y el lienzo de los pedestales, uno en cada mano. Hacé clic derecho y calcá el sello. Al cerrar el anillo se abre la puerta.
 5. Afuera hay un desafío por elemento: encender el faro, llenar el aljibe, mover el molino, abrir la boca del gigante y despertar los cristales de la cueva. También hay un castillo para romper. `/atelier reset` deja todo como nuevo.
 
-> `/atelier build` reemplaza el terreno en un radio de 92 bloques alrededor de 0, 0 y pone el mundo en pacífico. No lo uses en un mundo que quieras conservar.
+> `/atelier build` reemplaza el terreno en un radio de 92 bloques alrededor de 0, 0, pone el mundo en pacífico y apaga la aparición de criaturas. No lo uses en un mundo que quieras conservar.
+
+Para dibujar hace falta una pluma en una mano. El lienzo va en la otra, en un atril o flotando.
 
 | Control | Acción |
 |---|---|
-| `TAB` | Dibujar en el lienzo que mirás, o en el que tenés en la mano |
+| Clic derecho o `TAB` | Dibujar en el lienzo de la mano, o en el que mirás |
+| `E` apretada un segundo | Dejar flotando el lienzo de la mano |
+| Agachado y clic derecho | Lanzar lo que ya está dibujado, o apoyar el lienzo en un bloque |
 | `B` | Grimorio |
-| Clic derecho y arrastrar | Girar el lienzo |
-| `W` `A` `S` `D` | Inclinar el lienzo |
-| `F` | Cambiar el lado por el que sale la magia |
+| `/atelier kit` | Recibir plumas, lienzos, atriles y el traje |
 | `/atelier cast <hechizo>` | Lanzar una receta sin dibujarla |
 | `/atelier reset` | Reparar el mapa |
+
+Mientras dibujás:
+
+| Control | Acción |
+|---|---|
+| `1` a `5` | Cambiar de pluma |
+| `E`, `Z`, `Supr` | Goma, deshacer, limpiar la hoja |
+| `F` | Dar vuelta el lienzo: el hechizo sale por el otro lado |
+| `R` | Lanzar de nuevo |
+| Clic derecho y arrastrar | Girar el lienzo |
+| `W` `A` `S` `D` | Inclinar el lienzo |
+| Rueda | Acercar o alejar |
 
 Funciona con Sodium e Iris. Probado con el shaderpack Complementary Reimagined.
 
@@ -63,16 +81,18 @@ flowchart LR
 - **El servidor decide.** El cliente manda la tinta y nunca dice qué dibujó. La lectura corre en otro hilo para no frenar el juego.
 - **Una sola cuenta para física y efectos.** Los clientes reciben el hechizo y una semilla, y calculan la misma trayectoria que el servidor.
 - **El núcleo no depende de Minecraft.** Por eso se prueba sin abrir el juego.
+- **El agua no conoce Minecraft.** Es una grilla aparte: el servidor la calcula y manda solo las celdas que cambian.
 - **El mapa recuerda.** Cada bloque que cambia queda anotado con su estado original, sin importar qué lo rompió.
 
 | Carpeta | Contenido |
 |---|---|
 | `src/main/.../core` | Reconocimiento, parser y compilador, en Java puro |
 | `src/main/.../canvas`, `seal`, `net` | Lienzos, lectura de sellos y red |
-| `src/main/.../spell`, `world` | Física de los hechizos, escombros, mapa y reparación |
-| `src/main/.../mob`, `block` | Brushbuddy y atril |
-| `src/client` | Vista de dibujo, grimorio, partículas y shader de la tinta |
-| `tools/art.py` | Genera las texturas |
+| `src/main/.../spell`, `water` | Física de los hechizos y agua por volúmenes |
+| `src/main/.../world`, `challenge` | Escombros, fuego, mapa, reparación y desafíos |
+| `src/main/.../mob`, `outfit`, `block` | Brushbuddy, traje y atril |
+| `src/client` | Vista de dibujo, grimorio, partículas, agua y brillo de la tinta |
+| `tools/art*.py` | Generan las texturas y las plumas |
 
 ## Compilar
 
@@ -82,7 +102,7 @@ Hace falta Java 25.
 ./gradlew build
 ```
 
-El `.jar` queda en `build/libs`. Los tests dibujan las 30 recetas y comprueban que cada una se lea bien.
+El `.jar` queda en `build/libs`. Los tests dibujan las 30 recetas y comprueban que cada una se lea bien, y que el agua no aparezca ni se pierda.
 
 ## Créditos y licencia
 
