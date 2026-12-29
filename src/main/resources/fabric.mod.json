@@ -5,7 +5,7 @@
   "name": "WitchCraft Atelier",
   "description": "Draw a seal by hand and it becomes a spell. A Fabric port of Glyph Atelier.",
   "authors": ["Tamara D'Angelo"],
-  "contact": { "sources": "https://github.com/Tamara1001/GlyphAtelier" },
+  "contact": { "sources": "https://github.com/Tamara1001/WitchCraftAtelier" },
   "license": "GPL-3.0-only",
   "environment": "*",
   "entrypoints": {
