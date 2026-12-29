@@ -28,7 +28,7 @@ public final class WaterGrid {
 	/** Levels sent to the clients for a full block. */
 	public static final int LEVELS = 200;
 	/** Thinner than this, water sticks to the ground instead of spreading forever. */
-	private static final float FILM = 0.05f;
+	private static final float FILM = 0.1f;
 	private static final float PULL = 0.2f, KEEP = 0.92f, FULL = 0.98f;
 	private static final float DRYING = 0.00008f, FILM_DRYING = 0.00006f, GONE = 0.004f;
 	private static final int REFRESH = 10;
@@ -249,18 +249,21 @@ public final class WaterGrid {
 
 	private static int level(Cell c) { return Math.clamp(Math.round(c.volume * LEVELS), 1, 255); }
 
-	/** Reports what the clients can't know yet. {@code all} repeats every cell. */
-	public void changes(boolean all, Change to) {
+	/** Reports what has changed since the last call. */
+	public void changes(Change to) {
 		for (long key : removed) if (!cells.containsKey(key)) to.set(key, 0);
 		removed.clear();
 		for (var e : cells.long2ObjectEntrySet()) {
 			Cell c = e.getValue();
 			int level = level(c);
-			if (!all && c.sent > 0 && Math.abs(level - c.sent) < 2) continue;
+			if (c.sent > 0 && Math.abs(level - c.sent) < 2) continue;
 			c.sent = level;
 			to.set(e.getLongKey(), level);
 		}
 	}
+
+	/** Reports every cell, for someone who knows none. */
+	public void everything(Change to) { for (var e : cells.long2ObjectEntrySet()) to.set(e.getLongKey(), level(e.getValue())); }
 
 	public interface Visit { void cell(int x, int y, int z, float volume); }
 

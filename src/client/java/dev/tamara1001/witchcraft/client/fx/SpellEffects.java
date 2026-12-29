@@ -55,10 +55,7 @@ public final class SpellEffects {
 		LevelRenderEvents.COLLECT_SUBMITS.register(WaterSurface::submit);
 		LevelRenderEvents.COLLECT_SUBMITS.register(WaterShapes::submit);
 		ClientTickEvents.END_CLIENT_TICK.register(game -> {
-			if (game.level != level) {
-				level = game.level;
-				clear();
-			}
+			enter(game.level);
 			if (level == null || game.isPaused()) return;
 			CameraShake.tick();
 			GroundWave.tick(level);
@@ -67,6 +64,13 @@ public final class SpellEffects {
 			RUNNING.removeIf(r -> !tick(r));
 			for (var entity : level.entitiesForRendering()) if (entity instanceof DebrisEntity debris) trail(debris);
 		});
+	}
+
+	/** Nothing from one level may be seen in the next. */
+	static void enter(ClientLevel now) {
+		if (now == level) return;
+		level = now;
+		clear();
 	}
 
 	public static void clear() {
@@ -271,10 +275,14 @@ public final class SpellEffects {
 			for (int i = 0; i < ring; i++) {
 				double a = Math.PI * 2 * i / ring;
 				Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
-				dust(ground.add(out.scale(0.6)).add(0, 0.15, 0), out.scale(0.3 + 0.12 * power).add(0, 0.03, 0), 1 + 0.4 * power);
+				if (e == Element.WATER) drop(ground.add(out.scale(0.5)).add(0, 0.2, 0), out.scale(0.12 + 0.05 * power).add(0, 0.2 + RANDOM.nextDouble() * 0.12, 0), 1);
+				else dust(ground.add(out.scale(0.6)).add(0, 0.15, 0), out.scale(0.3 + 0.12 * power).add(0, 0.03, 0), 1 + 0.4 * power);
 			}
-			groundDebris(ground, (int) (30 * power), 1.2 + power);
-			GroundWave.start(Minecraft.getInstance().level, ground, power);
+			// The ground jumps under a blow; under water it would only stick out of the puddle.
+			if (e != Element.WATER) {
+				groundDebris(ground, (int) (30 * power), 1.2 + power);
+				GroundWave.start(Minecraft.getInstance().level, ground, power);
+			}
 		}
 		glow(e, p.at(), 2 + 2.2 * power, 7);
 		shake(p.at(), 0.9f * power);
@@ -307,7 +315,7 @@ public final class SpellEffects {
 			case FIRE -> {
 				if (RANDOM.nextInt(6) == 0) ember(at, v.scale(1.15).add(0, 0.03, 0));
 				if (RANDOM.nextInt(9) == 0) smoke(at, v.scale(0.6), 0.8 * k);
-				yield tongue(at, v, life, 0.9 * k);
+				yield tongue(at, v, life, 0.65 * k);
 			}
 			case WATER -> RANDOM.nextInt(4) == 0
 				? SpellParticle.spawn(Shape.MIST, at, v).ramp(FOAM).life(life * 0.7).size(0.14 * k, 0.3 * k).fall(0.008)
@@ -316,7 +324,7 @@ public final class SpellEffects {
 				? SpellParticle.spawn(Shape.CRESCENT, at, v).ramp(e.ramp[0], e.ramp[1], e.ramp[2], e.ramp[3]).life(life).size(0.2 * k, 0.3 * k).drag(0.96).spin(0.35).lit()
 				: SpellParticle.spawn(Shape.MOTE, at, v.scale(1.1)).ramp(e.ramp[0], e.ramp[1], e.ramp[2]).life(life).size(0.035, 0).drag(0.97).lit();
 			case EARTH -> RANDOM.nextInt(3) == 0
-				? SpellParticle.spawn(Shape.PUFF, at, v.scale(0.8)).ramp(DUST).life(life).size(0.12 * k, 0.2 * k)
+				? SpellParticle.spawn(Shape.SMOKE, at, v.scale(0.8)).ramp(DUST).life(life).size(0.2 * k, 0.35 * k)
 				: SpellParticle.spawn(Shape.SHARD, at, v).ramp(pick(e.ramp, 0, 3)).life(life * 1.5).size(0.08 * k + RANDOM.nextDouble() * 0.09, 0).fall(0.03).drag(0.98).spin(0.3).solid();
 			case CRYSTAL -> RANDOM.nextInt(3) == 0
 				? SpellParticle.spawn(Shape.SPARK, at, v.scale(0.8)).ramp(SPARKLE).life(life).size(0.09 * k, 0).lit()
@@ -330,20 +338,20 @@ public final class SpellEffects {
 	/** Drops that jump off where water lands, with a bit of mist. */
 	static void splash(Vec3 at, Vec3 way, Vec3 face, double k) {
 		Vec3 back = way.subtract(face.scale(1.5 * way.dot(face)));
-		for (int i = amount(8 + 8 * k); i > 0; i--) {
+		for (int i = amount(4 + 5 * k); i > 0; i--) {
 			Vec3 v = back.scale(0.1 + RANDOM.nextDouble() * 0.16).add(randomDirection().scale(0.14 + 0.07 * k)).add(face.scale(0.08 + RANDOM.nextDouble() * 0.14));
 			drop(at.add(face.scale(0.1)), v, k);
 		}
-		for (int i = amount(1 + k); i > 0; i--)
+		for (int i = amount(2 * k); i > 0; i--)
 			SpellParticle.spawn(Shape.MIST, at.add(face.scale(0.15)).add(randomDirection().scale(0.15 * k)), back.scale(0.06).add(randomDirection().scale(0.05)).add(face.scale(0.04))).ramp(FOAM).life(14 + RANDOM.nextInt(12)).size(0.22 * k, 0.5 * k).drag(0.9);
 	}
 
 	static void drop(Vec3 at, Vec3 v, double k) {
-		SpellParticle.spawn(Shape.DROP, at, v).ramp(RANDOM.nextInt(3) == 0 ? FOAM : pick(Element.WATER.ramp, 0, 3)).life(40).size(0.05 + RANDOM.nextDouble() * 0.07 * k, 0).fall(0.03).drag(0.98).streams().splashes();
+		SpellParticle.spawn(Shape.DROP, at, v).ramp(RANDOM.nextInt(6) == 0 ? FOAM : pick(Element.WATER.ramp, 1, 3)).life(24 + RANDOM.nextInt(16)).size(0.03 + RANDOM.nextDouble() * 0.05 * k, 0).fall(0.03).drag(0.98).streams().splashes();
 	}
 
 	private static void dust(Vec3 at, Vec3 v, double k) {
-		SpellParticle.spawn(Shape.PUFF, at, v).ramp(DUST).life(14 + RANDOM.nextInt(10)).size(0.12 * k, 0.22 * k).drag(0.88);
+		SpellParticle.spawn(Shape.SMOKE, at, v).ramp(DUST).life(18 + RANDOM.nextInt(14)).size(0.22 * k, 0.42 * k).drag(0.88);
 	}
 
 	private static void glow(Element e, Vec3 at, double size, int life) {

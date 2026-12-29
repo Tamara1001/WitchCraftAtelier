@@ -10,6 +10,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import org.joml.Quaternionf;
 
@@ -30,7 +32,7 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity, DebrisRenderer.
 	@Override
 	public void extractRenderState(DebrisEntity debris, State state, float partialTicks) {
 		super.extractRenderState(debris, state, partialTicks);
-		BlockPos pos = BlockPos.containing(debris.getX(), debris.getY() + 0.5, debris.getZ());
+		BlockPos pos = lit(debris.level(), BlockPos.containing(debris.getX(), debris.getY() + 0.5, debris.getZ()));
 		state.block.randomSeedPos = BlockPos.ZERO;
 		state.block.blockPos = pos;
 		state.block.blockState = debris.state();
@@ -40,6 +42,17 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity, DebrisRenderer.
 			state.block.lightEngine = level.getLightEngine();
 		}
 		debris.turnOld.slerp(debris.turn, partialTicks, state.spin);
+	}
+
+	/** Each face takes the light of the block next to it, so look for the closest place above with nothing around. */
+	private static BlockPos lit(Level level, BlockPos pos) {
+		for (int up = 0; up < 5; up++) {
+			BlockPos at = pos.above(up);
+			boolean free = true;
+			for (Direction side : Direction.values()) free &= !level.getBlockState(at.relative(side)).isSolidRender();
+			if (free) return at;
+		}
+		return pos.above();
 	}
 
 	@Override

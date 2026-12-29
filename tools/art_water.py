@@ -9,6 +9,8 @@ OUT = Path("src/main/resources/assets/witchcraft/textures/effect")
 OUT.mkdir(parents=True, exist_ok=True)
 SIZE, FRAMES = 32, 8
 RAMP = [(64, 150, 226, 165), (88, 178, 240, 170), (128, 210, 250, 182), (188, 238, 255, 210), (246, 254, 255, 240)]
+# The surface is calmer than the jet: the light nets only show a little.
+STILL = [(42, 132, 228, 205), (50, 142, 232, 205), (62, 155, 237, 205), (100, 184, 246, 210)]
 
 
 def wrapped(a, b):
@@ -27,8 +29,8 @@ for f in range(FRAMES):
         for x in range(SIZE):
             near = sorted(math.hypot(wrapped(x, a), wrapped(y, b)) for a, b in now)
             gap = near[1] - near[0]
-            step = 4 if gap < .35 else 2 if gap < 1.1 else 1 if near[0] < 4 else 0
-            surface.putpixel((x, y + f * SIZE), RAMP[step])
+            step = 3 if gap < .3 else 2 if gap < 1.6 else 1 if near[0] > 3 else 0
+            surface.putpixel((x, y + f * SIZE), STILL[step])
 surface.save(OUT / "water.png")
 
 # Streaks that run along the jet, as a sum of waves that close on themselves.

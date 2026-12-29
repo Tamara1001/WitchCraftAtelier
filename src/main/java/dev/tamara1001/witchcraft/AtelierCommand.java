@@ -1,5 +1,6 @@
 package dev.tamara1001.witchcraft;
 
+import com.google.common.collect.Lists;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -7,6 +8,7 @@ import dev.tamara1001.witchcraft.canvas.CanvasEntity;
 import dev.tamara1001.witchcraft.canvas.CanvasInk;
 import dev.tamara1001.witchcraft.canvas.CanvasStyle;
 import dev.tamara1001.witchcraft.canvas.Pen;
+import dev.tamara1001.witchcraft.challenge.Challenges;
 import dev.tamara1001.witchcraft.outfit.Outfit;
 import dev.tamara1001.witchcraft.seal.SpellBook;
 import dev.tamara1001.witchcraft.spell.Spells;
@@ -104,12 +106,12 @@ final class AtelierCommand {
 	private static int reset(CommandContext<CommandSourceStack> context) {
 		var level = context.getSource().getLevel();
 		Spells.clear(level);
-		for (Entity e : level.getAllEntities()) {
+		for (Entity e : Lists.newArrayList(level.getAllEntities())) {
 			if (e instanceof DebrisEntity || e instanceof ItemEntity) e.discard();
 			else if (e instanceof CanvasEntity canvas) canvas.reset();
 		}
 		int count = AtelierData.of(level).restore(level);
-		dev.tamara1001.witchcraft.challenge.Challenges.reset(level);
+		Challenges.reset(level);
 		context.getSource().sendSuccess(() -> Component.translatable("command.witchcraft.reset", count), true);
 		return Math.max(1, count);
 	}
