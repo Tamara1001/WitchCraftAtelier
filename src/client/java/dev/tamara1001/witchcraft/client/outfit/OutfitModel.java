@@ -36,59 +36,49 @@ abstract class OutfitModel extends Model<HumanoidRenderState> {
 		return mesh;
 	}
 
-	/** A pointed hat with a wide brim that droops and a tip that gives up and falls back. */
+	/** A tall cone without a brim that comes out of a wide band, with a tassel that hangs from the tip. */
 	static final class Hat extends OutfitModel {
-		private static final float[] BEND = {-10, -20, -30, -34}, LEAN = {3, 6, 10, 8};
-		private final ModelPart[] crown = new ModelPart[4], brim = new ModelPart[4];
-		private final ModelPart charm;
+		private static final int CONE = 6;
+		private static final int[] WIDE = {8, 7, 5, 4, 3, 2}, U = {0, 32, 60, 80, 96, 108};
+		private final ModelPart[] cone = new ModelPart[CONE];
+		private final ModelPart tassel;
 
 		Hat(ModelPart root) {
 			super(root);
 			ModelPart part = root.getChild("head").getChild("apprentice_hat");
-			for (int i = 0; i < brim.length; i++) brim[i] = part.getChild("brim" + i);
-			for (int i = 0; i < crown.length; i++) part = crown[i] = part.getChild("crown" + i);
-			charm = part.getChild("charm");
+			for (int i = 0; i < CONE; i++) part = cone[i] = part.getChild("cone" + i);
+			tassel = part.getChild("tassel");
 		}
 
 		static LayerDefinition layer() {
 			var parts = new PartDefinition[6];
 			var mesh = body(parts);
-			var hat = parts[0].addOrReplaceChild("apprentice_hat", CubeListBuilder.create()
-				.texOffs(0, 0).addBox(-6, -0.5f, -6, 12, 1, 12)
-				.texOffs(0, 13).addBox(-5, -4.5f, -5, 10, 4, 10)
-				.texOffs(48, 0).addBox(-5, -2.2f, -5, 10, 2, 10, new CubeDeformation(0.3f, 0, 0.3f))
-				// A golden nib pinned to the band.
-				.texOffs(88, 0).addBox(2, -4.2f, -5.9f, 2, 3, 1).texOffs(88, 4).addBox(2.5f, -1.2f, -5.9f, 1, 1, 1), tilted(0, -6, 0, -5, 0, 2));
-			// Four flaps leave the corners cut, which makes the brim look round.
-			hat.addOrReplaceChild("brim0", CubeListBuilder.create().texOffs(0, 27).addBox(-5, -0.5f, -3.4f, 10, 1, 4), PartPose.offset(0, 0, -6));
-			hat.addOrReplaceChild("brim1", CubeListBuilder.create().texOffs(0, 32).addBox(-5, -0.5f, -0.6f, 10, 1, 4), PartPose.offset(0, 0, 6));
-			hat.addOrReplaceChild("brim2", CubeListBuilder.create().texOffs(28, 27).addBox(-3.4f, -0.5f, -5, 4, 1, 10), PartPose.offset(-6, 0, 0));
-			hat.addOrReplaceChild("brim3", CubeListBuilder.create().texOffs(56, 27).addBox(-0.6f, -0.5f, -5, 4, 1, 10), PartPose.offset(6, 0, 0));
-			var part = hat.addOrReplaceChild("crown0", CubeListBuilder.create().texOffs(40, 13).addBox(-4, -3.5f, -4, 8, 4, 8), PartPose.offset(0, -4.5f, 0));
-			part = part.addOrReplaceChild("crown1", CubeListBuilder.create().texOffs(72, 13).addBox(-3, -3.5f, -3, 6, 4, 6), PartPose.offset(0, -3.3f, 0));
-			part = part.addOrReplaceChild("crown2", CubeListBuilder.create().texOffs(96, 13).addBox(-2, -3.5f, -2, 4, 4, 4), PartPose.offset(0, -3.2f, 0));
-			part = part.addOrReplaceChild("crown3", CubeListBuilder.create().texOffs(112, 13).addBox(-1, -3.2f, -1, 2, 4, 2), PartPose.offset(0, -3.2f, 0));
-			part.addOrReplaceChild("charm", CubeListBuilder.create().texOffs(96, 0).addBox(-0.5f, 0, -0.5f, 1, 2, 1).texOffs(100, 0).addBox(-1, 2, -0.5f, 2, 2, 1), PartPose.offset(0, -2.8f, 0));
+			var part = parts[0].addOrReplaceChild("apprentice_hat", CubeListBuilder.create()
+				// The band, which is folded up and rises to a point at the front.
+				.texOffs(0, 0).addBox(-5, -3.5f, -5, 10, 4, 10)
+				.texOffs(40, 0).addBox(-3, -4.5f, -5, 6, 1, 1).texOffs(40, 2).addBox(-1.5f, -5.3f, -5, 3, 1, 1), tilted(0, -5.6f, 0, -6, 0, 2));
+			for (int i = 0; i < CONE; i++) {
+				float half = WIDE[i] / 2f;
+				part = part.addOrReplaceChild("cone" + i, CubeListBuilder.create().texOffs(U[i], 16).addBox(-half, -3, -half, WIDE[i], 3, WIDE[i]), PartPose.offset(0, i == 0 ? -3.4f : -2.7f, 0));
+			}
+			part.addOrReplaceChild("tassel", CubeListBuilder.create().texOffs(56, 0).addBox(-0.5f, 0, -0.5f, 1, 4, 1)
+				.texOffs(60, 0).addBox(-1, 4, -1, 2, 1, 2).texOffs(68, 0).addBox(-1, 5, -1, 2, 3, 2, new CubeDeformation(-0.15f, 0, -0.15f)), PartPose.offset(0, -2.9f, 1.2f));
 			return LayerDefinition.create(mesh, 128, 64);
 		}
 
 		@Override
 		public void setupAnim(HumanoidRenderState s) {
 			float t = s.ageInTicks, push = push(s), walk = walk(s), step = s.walkAnimationPos * 0.6662f, x = 0, z = 0;
-			for (int i = 0; i < crown.length; i++) {
-				crown[i].xRot = (BEND[i] - push * 0.1f * i - Math.abs(Mth.sin(step - i * 0.4f)) * 5 * walk * i + Mth.sin(t * 0.07f - i * 0.7f) * 1.5f * i) * Mth.DEG_TO_RAD;
-				crown[i].zRot = (LEAN[i] + sideways(s) * 0.12f * i + Mth.sin(step - i * 0.5f) * 3 * walk * i) * Mth.DEG_TO_RAD;
-				x += crown[i].xRot;
-				z += crown[i].zRot;
+			// Stiff felt: it only leans back a little more towards the tip.
+			for (int i = 0; i < CONE; i++) {
+				cone[i].xRot = (-2.5f - push * 0.03f * i - Math.abs(Mth.sin(step - i * 0.3f)) * walk * i + Mth.sin(t * 0.07f - i * 0.5f) * 0.3f * i) * Mth.DEG_TO_RAD;
+				cone[i].zRot = (1 + sideways(s) * 0.04f * i + Mth.sin(step - i * 0.4f) * 0.7f * walk * i) * Mth.DEG_TO_RAD;
+				x += cone[i].xRot;
+				z += cone[i].zRot;
 			}
-			// The charm hangs straight down whatever the tip does.
-			charm.xRot = -x - s.xRot * Mth.DEG_TO_RAD + Mth.sin(t * 0.11f) * 0.08f - push * 0.008f;
-			charm.zRot = -z + Mth.sin(step) * 0.25f * walk;
-			float flap = Mth.sin(step * 2) * 5 * walk + Mth.sin(t * 0.08f);
-			brim[0].xRot = (12 + flap * 0.6f - push * 0.12f) * Mth.DEG_TO_RAD;
-			brim[1].xRot = (-20 - flap) * Mth.DEG_TO_RAD;
-			brim[2].zRot = (-16 - flap) * Mth.DEG_TO_RAD;
-			brim[3].zRot = (16 + flap) * Mth.DEG_TO_RAD;
+			// The tassel hangs straight down whatever the tip does, without going into the cone.
+			tassel.xRot = -x - s.xRot * Mth.DEG_TO_RAD + 0.3f + Mth.sin(t * 0.11f) * 0.06f + push * 0.01f;
+			tassel.zRot = -z + Mth.sin(step) * 0.25f * walk;
 		}
 	}
 
@@ -134,6 +124,9 @@ abstract class OutfitModel extends Model<HumanoidRenderState> {
 					.texOffs(32, 24).addBox(x, 7.6f, -2, 4, 1, 4, new CubeDeformation(0.95f, 0, 0.95f))
 					.texOffs(48, 24).addBox(x, -2.5f, -2, 4, 5, 4, new CubeDeformation(0.6f, 0, 0.85f));
 				parts[2 + i].addOrReplaceChild("sleeve" + i, arm, PartPose.ZERO);
+				// Dark stockings and ochre shoes.
+				parts[4 + i].addOrReplaceChild("stocking" + i, CubeListBuilder.create().mirror(left).texOffs(88, 24).addBox(-2, 0, -2, 4, 10, 4, new CubeDeformation(0.12f))
+					.texOffs(104, 24).addBox(-2, 9, -2, 4, 3, 4, new CubeDeformation(0.3f)).texOffs(104, 32).addBox(-1.5f, 10.2f, -3.3f, 3, 2, 1), PartPose.ZERO);
 				float edge = left ? 0.35f : -4.35f;
 				body.addOrReplaceChild("front" + i, CubeListBuilder.create().mirror(left).texOffs(64, 24).addBox(edge, 0, -0.5f, 4, 9, 1), PartPose.offset(0, 11, -2.3f));
 				body.addOrReplaceChild("side" + i, CubeListBuilder.create().mirror(left).texOffs(74, 24).addBox(-0.5f, 0, -2.5f, 1, 9, 5), PartPose.offset(left ? 4.4f : -4.4f, 11, 0));

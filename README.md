@@ -14,7 +14,7 @@ Es un port de [Glyph Atelier](https://github.com/Tamara1001/GlyphAtelier), un ju
 | ![Casa del castillo rompiéndose en pedazos](docs/img/earth.jpg) | ![El valle visto desde el castillo](docs/img/valley.jpg) |
 | ![Cueva de los cristales](docs/img/cave.jpg) | ![La torre](docs/img/tower.jpg) |
 | ![Sello de fuego activo en una página del cuaderno](docs/img/notebook.jpg) | ![Tornado de fuego con shaders](docs/img/shaders.jpg) |
-| ![Aprendiz con sombrero y túnica, junto a varios Brushbuddy](docs/img/outfit.jpg) | ![Grimorio](docs/img/grimoire.jpg) |
+| ![Aprendiz con sombrero y túnica, junto a un Brushbuddy](docs/img/outfit.jpg) | ![Grimorio](docs/img/grimoire.jpg) |
 
 ## Qué tiene
 

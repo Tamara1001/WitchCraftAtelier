@@ -32,6 +32,14 @@ processResources {
 	def version = project.version
 	inputs.property 'version', version
 	filesMatching('fabric.mod.json') { expand 'version': version }
+	// Minecraft falls back to English, not to es_es, in the other variants of Spanish.
+	['es_ar', 'es_cl', 'es_ec', 'es_mx', 'es_uy', 'es_ve'].each { code ->
+		from('src/main/resources/assets/witchcraft/lang') {
+			include 'es_es.json'
+			rename { "${code}.json" }
+			into 'assets/witchcraft/lang'
+		}
+	}
 }
 
 tasks.withType(JavaCompile).configureEach {

@@ -111,9 +111,13 @@ for q, c in (((9, 4), (226, 220, 206)), ((10, 4), GOLD[2]), ((11, 4), (226, 220,
     egg.putpixel(q, c + (255,))
 save(egg, "item/brushbuddy_spawn_egg")
 
-# ------------------------------------------------------------------ the apprentice: night cloth, ochre lining, golden ink
+# ------------------------------------------------------------------ the apprentice: cream cloth, sky blue lining, golden thread
 
-NIGHT = [(42, 38, 76), (54, 49, 94), (66, 60, 112), (82, 75, 132)]
+CREAM = [(196, 176, 144), (229, 215, 188), (236, 224, 200), (243, 233, 212)]
+SKY = [(66, 154, 188), (78, 170, 202), (90, 181, 211), (108, 194, 220)]
+# What the cloth is woven with. The darkest cream is only for the edges.
+WOOL = [(222, 207, 178)] + CREAM[1:]
+STOCKING = [(38, 36, 48), (48, 46, 60), (58, 55, 72)]
 OCHRE = [(150, 88, 52), (172, 106, 62), (190, 124, 74)]
 LINEN = [(204, 192, 166), (226, 216, 192), (240, 232, 212)]
 
@@ -139,38 +143,31 @@ def hem(im, b, row=1, names=("right", "front", "left", "back")):
         x0, y0, w, h = faces(*b)[name]
         fill(im, (x0, y0 + h - 1 - row, w, 1), lambda x, y, a, c: GOLD[2] if (x + x0) % 4 else GOLD[3])
         if row:
-            fill(im, (x0, y0 + h - row, w, row), lambda x, y, a, c: NIGHT[0])
+            fill(im, (x0, y0 + h - row, w, row), lambda x, y, a, c: CREAM[0])
 
 
 hat = Image.new("RGBA", (128, 64))
-box(hat, (0, 0, 12, 1, 12), NIGHT, OCHRE)
-box(hat, (0, 13, 10, 4, 10), NIGHT)
-for name, rect in faces(48, 0, 10, 2, 10).items():
-    fill(hat, rect, lambda x, y, w, h: LINEN[1 + (y == 0)] if name not in ("top", "bottom") else LINEN[0])
-for b, outer in (((0, 27, 10, 1, 4), "front"), ((0, 32, 10, 1, 4), "back"), ((28, 27, 4, 1, 10), "right"), ((56, 27, 4, 1, 10), "left")):
-    box(hat, b, NIGHT, OCHRE)
-    for name in ("front", "right", "left", "back"):
-        fill(hat, faces(*b)[name], lambda x, y, w, h: GOLD[1] if (x % 3) else GOLD[2])
-    # The thread runs near the edge on the upper face.
-    x0, y0, w, h = faces(*b)["top"]
-    if w > h:
-        fill(hat, (x0, y0 + (0 if outer == "front" else h - 1), w, 1), lambda x, y, a, c: GOLD[2] if x % 4 else GOLD[3])
-    else:
-        fill(hat, (x0 + (0 if outer == "right" else w - 1), y0, 1, h), lambda x, y, a, c: GOLD[2] if y % 4 else GOLD[3])
-for b in ((40, 13, 8, 4, 8), (72, 13, 6, 4, 6), (96, 13, 4, 4, 4), (112, 13, 2, 4, 2)):
-    box(hat, b, NIGHT)
-# A patch sewn on one side, because it has been worn by somebody before.
-x0, y0, w, h = faces(40, 13, 8, 4, 8)["left"]
-fill(hat, (x0 + 2, y0 + 1, 3, 3), lambda x, y, a, c: OCHRE[2] if (x + y) % 2 else OCHRE[1])
-for b in ((88, 0, 2, 3, 1), (88, 4, 1, 1, 1), (96, 0, 1, 2, 1), (100, 0, 2, 2, 1)):
+box(hat, (0, 0, 10, 4, 10), WOOL)
+for name in ("right", "front", "left", "back"):
+    x0, y0, w, h = faces(0, 0, 10, 4, 10)[name]
+    fill(hat, (x0, y0, w, 1), lambda x, y, a, c: CREAM[3])
+    fill(hat, (x0, y0 + h - 1, w, 1), lambda x, y, a, c: CREAM[0])
+for b in ((40, 0, 6, 1, 1), (40, 2, 3, 1, 1)):
+    for rect in faces(*b).values():
+        fill(hat, rect, lambda x, y, w, h: CREAM[3])
+# A golden stud on the point of the band.
+x0, y0, w, h = faces(0, 0, 10, 4, 10)["front"]
+fill(hat, (x0 + 4, y0, 2, 2), lambda x, y, a, c: GOLD[3 if x + y == 0 else 2 if x + y == 1 else 1])
+# The cone is darker near the band and lighter at the tip.
+for i, (u, wide) in enumerate(((0, 8), (32, 7), (60, 5), (80, 4), (96, 3), (108, 2))):
+    box(hat, (u, 16, wide, 3, wide), SKY[:3] if i < 2 else SKY)
+for b in ((56, 0, 1, 4, 1), (60, 0, 2, 1, 2), (68, 0, 2, 3, 2)):
     for name, rect in faces(*b).items():
-        fill(hat, rect, lambda x, y, w, h: GOLD[3 if y == 0 and x == 0 else 2 if x == 0 else 1])
-nib = faces(88, 0, 2, 3, 1)["front"]
-hat.putpixel((nib[0] + 1, nib[1] + 1), GOLD[0] + (255,))
+        fill(hat, rect, lambda x, y, w, h: GOLD[3 if x % 2 == 0 and y < 2 else 2 if x % 2 == 0 else 1])
 save(hat, "entity/apprentice_hat")
 
 robe = Image.new("RGBA", (128, 64))
-box(robe, (0, 0, 8, 12, 4), NIGHT)
+box(robe, (0, 0, 8, 12, 4), WOOL)
 x0, y0, w, h = faces(0, 0, 8, 12, 4)["front"]
 fill(robe, (x0 + 2, y0, 4, h), lambda x, y, a, c: LINEN[2 if x in (1, 2) else 1] if rng.random() > .1 else LINEN[0])
 for y in (5, 7):
@@ -178,34 +175,34 @@ for y in (5, 7):
 box(robe, (0, 16, 8, 2, 4), OCHRE)
 x0, y0, w, h = faces(0, 16, 8, 2, 4)["front"]
 fill(robe, (x0 + 3, y0, 2, 2), lambda x, y, a, c: GOLD[2 + (x == y)])
-box(robe, (24, 0, 9, 5, 6), NIGHT[1:] + [(94, 86, 146)])
+box(robe, (24, 0, 9, 5, 6), WOOL[1:] + [(247, 239, 221)])
 hem(robe, (24, 0, 9, 5, 6))
 x0, y0, w, h = faces(24, 0, 9, 5, 6)["front"]
-fill(robe, (x0 + 4, y0, 1, h), lambda x, y, a, c: NIGHT[0])
+fill(robe, (x0 + 4, y0, 1, h), lambda x, y, a, c: CREAM[0])
 for b in ((54, 0, 9, 3, 1), (74, 0, 1, 3, 4), (84, 0, 1, 3, 4)):
-    box(robe, b, NIGHT[1:] + [(94, 86, 146)])
+    box(robe, b, WOOL[1:] + [(247, 239, 221)])
 for b, name in (((54, 0, 9, 3, 1), "front"), ((74, 0, 1, 3, 4), "left"), ((84, 0, 1, 3, 4), "right")):
-    fill(robe, faces(*b)[name], cloth(OCHRE))
+    fill(robe, faces(*b)[name], cloth(SKY))
 for b in ((54, 0, 9, 3, 1), (74, 0, 1, 3, 4), (84, 0, 1, 3, 4)):
     fill(robe, faces(*b)["top"], lambda x, y, w, h: GOLD[2])
 for b in ((94, 0, 2, 2, 1), (100, 0, 1, 2, 1)):
     for name, rect in faces(*b).items():
         fill(robe, rect, lambda x, y, w, h: GOLD[3 if x + y == 0 else 2 if x + y == 1 else 1])
-box(robe, (0, 24, 4, 8, 4), NIGHT)
-box(robe, (16, 24, 4, 4, 4), NIGHT, OCHRE)
+box(robe, (0, 24, 4, 8, 4), WOOL)
+box(robe, (16, 24, 4, 4, 4), WOOL, SKY)
 box(robe, (32, 24, 4, 1, 4), LINEN)
 for name in ("front", "right", "left", "back"):
     fill(robe, faces(32, 24, 4, 1, 4)[name], lambda x, y, w, h: GOLD[2] if x % 4 else GOLD[3])
-box(robe, (48, 24, 4, 5, 4), NIGHT[1:] + [(94, 86, 146)])
+box(robe, (48, 24, 4, 5, 4), WOOL[1:] + [(247, 239, 221)])
 hem(robe, (48, 24, 4, 5, 4))
 for b in ((64, 24, 4, 9, 1), (74, 24, 1, 9, 5)):
-    box(robe, b, NIGHT)
+    box(robe, b, WOOL)
     hem(robe, b)
-fill(robe, faces(64, 24, 4, 9, 1)["back"], cloth(OCHRE))
+fill(robe, faces(64, 24, 4, 9, 1)["back"], cloth(SKY))
 strips = ((0, 40, 10, 5, 1), (22, 40, 11, 5, 1), (46, 40, 12, 5, 1), (72, 40, 13, 6, 1))
 for b in strips:
-    box(robe, b, NIGHT)
-    fill(robe, faces(*b)["front"], cloth(OCHRE))
+    box(robe, b, WOOL)
+    fill(robe, faces(*b)["front"], cloth(SKY))
 hem(robe, strips[3], names=("back",))
 # Embroidered on the back: a drop of ink that falls into a ring of dots, drawn over the two strips in the middle.
 drop = ["....X....", "....X....", "...XxX...", "..Xx.xX..", "..X...X..", "..Xx.xX..", "...XXX...", ".........", "X..X.X..X", ".x.....x."]
@@ -214,6 +211,9 @@ for y, row in enumerate(drop):
     for x, c in enumerate(row):
         if c != ".":
             robe.putpixel((x0 + (w - 9) // 2 + x, y0 + y % 5), GOLD[2 if c == "X" else 1] + (255,))
+for b in ((104, 24, 4, 3, 4), (104, 32, 3, 2, 1)):
+    box(robe, b, OCHRE)
+box(robe, (88, 24, 4, 10, 4), STOCKING)
 save(robe, "entity/apprentice_robe")
 
 # ------------------------------------------------------------------ icons
@@ -230,23 +230,23 @@ def icon(rows, colors, name):
     write(f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"witchcraft:item/{name}"}})
 
 
-colors = {"o": (24, 20, 42), "0": NIGHT[0], "1": NIGHT[1], "2": NIGHT[2], "3": NIGHT[3], "g": GOLD[2], "G": GOLD[3], "b": GOLD[0], "l": LINEN[1], "L": LINEN[2], "k": OCHRE[1], "K": OCHRE[2]}
+colors = {"o": (74, 58, 44), "0": CREAM[0], "1": CREAM[1], "2": CREAM[2], "3": CREAM[3], "g": GOLD[2], "G": GOLD[3], "b": GOLD[0], "l": LINEN[1], "L": LINEN[2], "k": SKY[1], "K": SKY[2]}
 icon(["................",
-      ".........ooo....",
-      ".......oo321oo..",
-      "......o32211o1o.",
-      ".....o32211o.oG.",
-      ".....o3221o..gG.",
-      "....o32211o..bg.",
-      "....o32211o.....",
-      "...o3322111o....",
-      "...oLLLLGlllo...",
-      "...olLLlGblbo...",
-      ".ooo322gG111ooo.",
-      "o33322221111110o",
-      "ogG22222211111go",
-      ".oogggGgggGggoo.",
-      "...ooooooooooo.."], colors, "apprentice_hat")
+      ".........oo.....",
+      "........o3bo....",
+      "........o2ogo...",
+      ".......o32ogo...",
+      ".......o22oGo...",
+      "......o321ogo...",
+      "......o321ogo...",
+      ".....o3221o.....",
+      ".....o32211o....",
+      "....o322211o....",
+      "...oollLLlloo...",
+      "..olllLgGLlllo..",
+      "..ollLLbgLLllo..",
+      "...oollllllo....",
+      ".....oooooo....."], dict(colors, **{str(i): c for i, c in enumerate(SKY)}), "apprentice_hat")
 icon(["................",
       ".....oo..oo.....",
       "....ogKooKgo....",

@@ -14,7 +14,7 @@ A port of [Glyph Atelier](https://github.com/Tamara1001/GlyphAtelier), a game we
 | ![A castle house breaking apart](docs/img/earth.jpg) | ![The valley](docs/img/valley.jpg) |
 | ![A fire seal glowing on a page of the notebook](docs/img/notebook.jpg) | ![Fire twister with shaders](docs/img/shaders.jpg) |
 | ![The crystal cave](docs/img/cave.jpg) | ![The tower](docs/img/tower.jpg) |
-| ![An apprentice in hat and robe with several Brushbuddies](docs/img/outfit.jpg) | ![Grimoire](docs/img/grimoire.jpg) |
+| ![An apprentice in hat and robe with a Brushbuddy](docs/img/outfit.jpg) | ![Grimoire](docs/img/grimoire.jpg) |
 
 ## Features
 
